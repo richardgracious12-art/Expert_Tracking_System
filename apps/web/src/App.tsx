@@ -77,7 +77,7 @@ import {
 type Tab = "overview" | "transactions" | "accounts" | "categories" | "budgets" | "goals" | "recurring" | "receipts" | "notifications" | "people" | "reports" | "intelligence" | "assistant" | "advanced";
 const money = formatMoney;
 
-function ProfileAvatar({ user, className }: { user: User; className: string }) {
+export function ProfileAvatar({ user, className }: { user: User; className: string }) {
   const [imageFailed, setImageFailed] = useState(false);
   const avatarUrl = user.avatar_url || localStorage.getItem(`smartspend_profile_avatar_${user.id}`);
   const label = (user.full_name || user.email || "U").trim().charAt(0).toUpperCase() || "U";
