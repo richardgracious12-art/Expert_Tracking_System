@@ -400,7 +400,14 @@ export async function signInWithPassword(email: string, password: string) {
   if (error) throw error;
   if (!data.session) throw new Error("Supabase did not return an active session.");
   setToken(data.session.access_token, data.session.refresh_token);
-  return { id: data.user.id, email: data.user.email ?? email, full_name: (data.user.user_metadata?.full_name as string | undefined) ?? null, avatar_url: (data.user.user_metadata?.avatar_url as string | undefined) ?? null };
+  return {
+    id: data.user.id,
+    email: data.user.email ?? email,
+    full_name: (data.user.user_metadata?.full_name as string | undefined) ?? null,
+    avatar_url: (data.user.user_metadata?.avatar_url as string | undefined)
+      ?? (data.user.user_metadata?.picture as string | undefined)
+      ?? null,
+  };
 }
 
 export async function signUpWithPassword(email: string, password: string, fullName: string) {
@@ -426,7 +433,14 @@ export async function establishBackendSession() {
   if (error) throw error;
   if (!data.session) return null;
   setToken(data.session.access_token, data.session.refresh_token);
-  return { id: data.session.user.id, email: data.session.user.email ?? "", full_name: (data.session.user.user_metadata?.full_name as string | undefined) ?? null, avatar_url: (data.session.user.user_metadata?.avatar_url as string | undefined) ?? null };
+  return {
+    id: data.session.user.id,
+    email: data.session.user.email ?? "",
+    full_name: (data.session.user.user_metadata?.full_name as string | undefined) ?? null,
+    avatar_url: (data.session.user.user_metadata?.avatar_url as string | undefined)
+      ?? (data.session.user.user_metadata?.picture as string | undefined)
+      ?? null,
+  };
 }
 
 const NATIVE_OAUTH_REDIRECT = "com.smartspend.ai://auth/callback";

@@ -77,6 +77,28 @@ import {
 type Tab = "overview" | "transactions" | "accounts" | "categories" | "budgets" | "goals" | "recurring" | "receipts" | "notifications" | "people" | "reports" | "intelligence" | "assistant" | "advanced";
 const money = formatMoney;
 
+function ProfileAvatar({ user, className }: { user: User; className: string }) {
+  const [imageFailed, setImageFailed] = useState(false);
+  const avatarUrl = user.avatar_url || localStorage.getItem(`smartspend_profile_avatar_${user.id}`);
+  const label = (user.full_name || user.email || "U").trim().charAt(0).toUpperCase() || "U";
+
+  useEffect(() => {
+    setImageFailed(false);
+  }, [avatarUrl]);
+
+  return (
+    <div className={className}>
+      {avatarUrl && !imageFailed ? (
+        <img
+          src={avatarUrl}
+          alt={user.full_name ? `${user.full_name} profile photo` : "Profile photo"}
+          onError={() => setImageFailed(true)}
+        />
+      ) : label}
+    </div>
+  );
+}
+
 function App() {
   const [user, setUser] = useState<User | null>(null),
     [tab, setTab] = useState<Tab>("overview"),
@@ -171,7 +193,14 @@ function App() {
         clearFinancialData();
         setToken(session.access_token, session.refresh_token ?? null);
         const u = session.user;
-        const authUser = { id: u.id, email: u.email ?? "", full_name: (u.user_metadata?.full_name as string | undefined) ?? null };
+        const authUser = {
+          id: u.id,
+          email: u.email ?? "",
+          full_name: (u.user_metadata?.full_name as string | undefined) ?? null,
+          avatar_url: (u.user_metadata?.avatar_url as string | undefined)
+            ?? (u.user_metadata?.picture as string | undefined)
+            ?? null,
+        };
         setUser(authUser);
         setLoading(false);
         void refresh().catch(() => setNotice("Some financial data could not be loaded. Please try refreshing."));
@@ -514,9 +543,7 @@ function App() {
             <Settings size={18} /> Preferences
           </button>
           <div className="user-card">
-            <div className="avatar">
-              {localStorage.getItem(`smartspend_profile_avatar_${user.id}`) ? <img src={localStorage.getItem(`smartspend_profile_avatar_${user.id}`) || ""} alt="" /> : (user.full_name || user.email).slice(0, 1).toUpperCase()}
-            </div>
+            <ProfileAvatar user={user} className="avatar" />
             <div className="user-meta">
               <b>{user.full_name || "My account"}</b>
               <span>{user.email}</span>
@@ -546,9 +573,7 @@ function App() {
             <button className="icon-btn" title="Notifications">
               <Bell size={18} />
             </button>
-            <div className="top-avatar">
-              {localStorage.getItem(`smartspend_profile_avatar_${user.id}`) ? <img src={localStorage.getItem(`smartspend_profile_avatar_${user.id}`) || ""} alt="" /> : (user.full_name || user.email).slice(0, 1).toUpperCase()}
-            </div>
+            <ProfileAvatar user={user} className="top-avatar" />
           </div>
         </header>
         <div className="page-content">

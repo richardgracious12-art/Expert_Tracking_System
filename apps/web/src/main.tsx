@@ -5,10 +5,11 @@ import { StatusBar, Style } from '@capacitor/status-bar';
 import App from './App';
 import './index.css';
 
-// Reserve the Android status-bar / camera-cutout area instead of drawing the
-// dashboard underneath it. Keep readable dark icons on the light app chrome.
+// Android native code applies system-bar and display-cutout insets to the
+// WebView container. Mark the native surface so CSS does not apply those insets
+// a second time. Mobile browsers continue to use CSS safe-area environment vars.
 if (Capacitor.isNativePlatform()) {
-  void StatusBar.setOverlaysWebView({ overlay: false });
+  document.documentElement.classList.add('capacitor-native');
   void StatusBar.setStyle({ style: Style.Dark });
   void StatusBar.setBackgroundColor({ color: '#ffffff' }).catch(() => undefined);
 }
