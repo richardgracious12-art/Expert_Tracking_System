@@ -85,5 +85,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24.15.0'
-      - run: npm audit --omit=dev --audit-level=high
+      - name: Audit web production dependencies
+        run: npm audit --omit=dev --audit-level=high
         working-directory: apps/web
+      - name: Audit mobile dependencies (including build tools)
+        run: npm audit --audit-level=high
+        working-directory: apps/mobile
