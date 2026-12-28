@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { getToken } from "../api/client";
+import { apiRequest } from "../api/client";
 import { Activity, BrainCircuit, Calculator, ChevronRight, Gauge, PiggyBank, ShieldCheck, Sparkles, Target, TrendingUp } from "lucide-react";
 
 type FinancialHealth = { score?: number | null; label?: string; components?: Record<string, number | string>; assumptions?: string[] };
@@ -7,20 +7,7 @@ type SpendingCluster = { cluster: number; transaction_count: number; average_amo
 type SpendingClusters = { message?: string; clusters?: SpendingCluster[] };
 type ScenarioResult = { projected_savings: number; monthly_surplus: number };
 type Section = "overview" | "planner" | "patterns" | "calculators";
-const API = (import.meta.env.VITE_API_URL || "http://localhost:8000").replace(/\/$/, "");
-async function request<T>(path: string, body?: unknown, method?: string): Promise<T> {
-  const response = await fetch(`${API}${path}`, {
-    method: method || (body ? "POST" : "GET"),
-    headers: { Authorization: `Bearer ${getToken()}`, "Content-Type": "application/json" },
-    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-  });
-  const data: unknown = response.status === 204 ? undefined : await response.json().catch(() => undefined);
-  if (!response.ok) {
-    const detail = typeof data === "object" && data !== null && "detail" in data ? String(data.detail) : "Request failed";
-    throw new Error(detail);
-  }
-  return data as T;
-}
+
 const sections: { id: Section; label: string; icon: typeof Gauge; description: string }[] = [
   { id: "overview", label: "Health overview", icon: Gauge, description: "Your financial wellness at a glance" },
   { id: "planner", label: "What-if planner", icon: TrendingUp, description: "Explore practical changes" },
@@ -50,8 +37,8 @@ export default function AdvancedFeatures() {
     let active = true;
     setLoading(true);
     Promise.all([
-      request<FinancialHealth>("/advanced/financial-health"),
-      request<SpendingClusters>("/advanced/spending-clusters"),
+      apiRequest<FinancialHealth>("/advanced/financial-health"),
+      apiRequest<SpendingClusters>("/advanced/spending-clusters"),
     ]).then(([h, c]) => {
       if (!active) return;
       setHealth(h); setClusters(c);
@@ -72,10 +59,13 @@ export default function AdvancedFeatures() {
   const runScenario = async () => {
     setError(""); setSaving(null);
     try {
-      const result = await request<ScenarioResult>("/advanced/scenario", {
-        monthly_income: number(income), monthly_expenses: number(expense),
-        income_change_pct: 0, expense_change_pct: -10, months: Math.min(60, Math.max(1, number(months))),
-        one_time_savings: 0,
+      const result = await apiRequest<ScenarioResult>("/advanced/scenario", {
+        method: "POST",
+        body: JSON.stringify({
+          monthly_income: number(income), monthly_expenses: number(expense),
+          income_change_pct: 0, expense_change_pct: -10, months: Math.min(60, Math.max(1, number(months))),
+          one_time_savings: 0,
+        }),
       });
       setSaving(result);
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not run scenario."); }

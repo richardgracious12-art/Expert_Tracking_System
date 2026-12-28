@@ -1,8 +1,7 @@
 import { ChangeEvent, useEffect, useState } from "react";
 import { Bell, Camera, Check, Palette, ShieldCheck, UserRound, X, Smartphone } from "lucide-react";
-import { getToken, supabase, User, uploadProfileAvatar } from "../api/client";
+import { apiRequest, supabase, User, uploadProfileAvatar } from "../api/client";
 
-const API = (import.meta.env.VITE_API_URL || "http://localhost:8000").replace(/\/$/, "");
 type AlertPrefs = Record<string, boolean>;
 type PushConfig = { configured: boolean; public_key?: string | null; reason?: string };
 type Props = { user: User; onClose: () => void; onProfileUpdated: (user: User) => void };
@@ -13,20 +12,6 @@ function decodeVapidKey(value: string): Uint8Array {
   const base64 = (value + padding).replace(/-/g, "+").replace(/_/g, "/");
   const raw = window.atob(base64);
   return Uint8Array.from(raw, (char) => char.charCodeAt(0));
-}
-
-async function authenticatedFetch(path: string, init: RequestInit = {}) {
-  const response = await fetch(API + path, {
-    ...init,
-    headers: {
-      Authorization: "Bearer " + getToken(),
-      ...(init.body ? { "Content-Type": "application/json" } : {}),
-      ...init.headers,
-    },
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data.detail || "The request could not be completed.");
-  return data;
 }
 
 export default function PreferencesPanel({ user, onClose, onProfileUpdated }: Props) {
@@ -84,13 +69,13 @@ export default function PreferencesPanel({ user, onClose, onProfileUpdated }: Pr
     let active = true;
     // Load preferences and API push capability independently. A preferences
     // request failure must not falsely report that VAPID setup is missing.
-    authenticatedFetch("/advanced/notifications/push-config")
-      .then((config: PushConfig) => { if (active) setPushReady(!!config.configured && !!config.public_key); })
+    apiRequest<PushConfig>("/advanced/notifications/push-config")
+      .then((config) => { if (active) setPushReady(!!config.configured && !!config.public_key); })
       .catch((cause: unknown) => {
         if (active) setAlertsError(cause instanceof Error ? "Could not check browser push setup: " + cause.message : "Could not check browser push setup.");
       });
-    authenticatedFetch("/advanced/notification-preferences")
-      .then((prefs: AlertPrefs) => { if (active) setAlertPrefs(prefs || {}); })
+    apiRequest<AlertPrefs>("/advanced/notification-preferences")
+      .then((prefs) => { if (active) setAlertPrefs(prefs || {}); })
       .catch((cause: unknown) => {
         if (active) setAlertsError(cause instanceof Error ? "Could not load alert preferences: " + cause.message : "Could not load alert preferences.");
       })
@@ -103,7 +88,7 @@ export default function PreferencesPanel({ user, onClose, onProfileUpdated }: Pr
       throw new Error("This browser does not support web push notifications.");
     }
     if (!window.isSecureContext) throw new Error("Push notifications require HTTPS (localhost is allowed for development).");
-    const config = await authenticatedFetch("/advanced/notifications/push-config") as PushConfig;
+    const config = await apiRequest<PushConfig>("/advanced/notifications/push-config");
     if (!config.configured || !config.public_key) {
       throw new Error(config.reason || "Browser push is not configured on the API yet.");
     }
@@ -138,7 +123,7 @@ export default function PreferencesPanel({ user, onClose, onProfileUpdated }: Pr
         throw new Error("Your browser could not create a push subscription. Check that the browser's push service is reachable, then try again. Details: " + detail);
       }
     }
-    await authenticatedFetch("/advanced/notifications/push-subscriptions", {
+    await apiRequest("/advanced/notifications/push-subscriptions", {
       method: "POST",
       body: JSON.stringify({ subscription: subscription.toJSON(), user_agent: navigator.userAgent }),
     });
@@ -150,7 +135,7 @@ export default function PreferencesPanel({ user, onClose, onProfileUpdated }: Pr
       const registration = await navigator.serviceWorker.getRegistration("/");
       const subscription = await registration?.pushManager.getSubscription();
       if (subscription) {
-        await authenticatedFetch("/advanced/notifications/push-subscriptions", {
+        await apiRequest("/advanced/notifications/push-subscriptions", {
           method: "DELETE",
           body: JSON.stringify({ endpoint: subscription.endpoint }),
         });
@@ -165,7 +150,7 @@ export default function PreferencesPanel({ user, onClose, onProfileUpdated }: Pr
       if (enabled) await enableBrowserPush();
       else await disableBrowserPush();
       const updatedPrefs = { ...alertPrefs, push_enabled: enabled };
-      await authenticatedFetch("/advanced/notification-preferences", { method: "PUT", body: JSON.stringify(updatedPrefs) });
+      await apiRequest("/advanced/notification-preferences", { method: "PUT", body: JSON.stringify(updatedPrefs) });
       setAlertPrefs(updatedPrefs);
       setAlertsMessage(enabled ? "Push notifications are enabled for this browser." : "Push notifications disabled for this browser.");
     } catch (cause) {
@@ -176,7 +161,7 @@ export default function PreferencesPanel({ user, onClose, onProfileUpdated }: Pr
   const saveAlerts = async () => {
     setAlertsSaving(true); setAlertsError(""); setAlertsMessage("");
     try {
-      await authenticatedFetch("/advanced/notification-preferences", {
+      await apiRequest("/advanced/notification-preferences", {
         method: "PUT",
         body: JSON.stringify(alertPrefs),
       });
@@ -189,7 +174,7 @@ export default function PreferencesPanel({ user, onClose, onProfileUpdated }: Pr
   const sendTestPush = async () => {
     setPushBusy(true); setAlertsError(""); setAlertsMessage("");
     try {
-      const result = await authenticatedFetch("/advanced/notifications/push-test", { method: "POST" });
+      const result = await apiRequest<{ message?: string }>("/advanced/notifications/push-test", { method: "POST" });
       setAlertsMessage(result.message || "Test notification sent.");
     } catch (cause) {
       setAlertsError(cause instanceof Error ? cause.message : "Could not send a test notification.");
