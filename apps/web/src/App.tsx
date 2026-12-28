@@ -176,9 +176,16 @@ function App() {
         setToken(session.access_token, session.refresh_token ?? null);
       }
     }).data.subscription;
+    const handleOAuthError = (event: Event) => {
+      const message = (event as CustomEvent<string>).detail;
+      setError(message || "Google sign-in could not be completed. Please try again.");
+      setLoading(false);
+    };
+    window.addEventListener("smartspend:oauth-error", handleOAuthError);
     return () => {
       active = false;
       subscription?.unsubscribe();
+      window.removeEventListener("smartspend:oauth-error", handleOAuthError);
     };
   }, []);
   const filtered = useMemo(

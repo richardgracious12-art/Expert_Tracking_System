@@ -25,13 +25,21 @@ Copy `backend/.env.example` to `backend/.env` and set the same project URL and p
 ## Supabase Dashboard settings
 
 In Authentication → URL Configuration:
-- Set the Site URL to the deployed frontend origin.
-- Add the local frontend origin (for example `http://localhost:5173`) and deployed frontend origin to Redirect URLs.
+- Set the Site URL to the deployed SmartSpend dashboard URL.
+- Add the local frontend URL (for example `http://localhost:5173/`) and the deployed dashboard URL (including its route, such as `https://your-domain.example/app/`) to Redirect URLs.
+- Add the Android callback exactly: `com.smartspend.ai://auth/callback`.
 
-In Authentication → Providers:
+In Google Cloud Console → APIs & Services → Credentials → the OAuth 2.0 Web client used by Supabase:
+- Under Authorized redirect URIs, add the Supabase callback URL shown in Supabase Authentication → Providers → Google. It normally has this form: `https://<project-ref>.supabase.co/auth/v1/callback`.
+- Do not add the website URL or Android custom-scheme URL as Google's authorized redirect URI. Google redirects to Supabase; Supabase then redirects to the website or Android app.
+- Confirm the same Google Client ID and Client Secret are configured in Supabase Authentication → Providers → Google.
+
+In Supabase Authentication → Providers:
 - Enable Email if using email/password.
-- Enable Google and configure the Google OAuth client credentials if Google sign-in is required.
-- Configure email confirmation and password recovery email templates to return to the allowed frontend origin.
+- Enable Google and configure the Google OAuth client credentials.
+- Configure email confirmation and password recovery email templates to return to an allowed frontend URL.
+
+The web app now returns OAuth users to the exact current dashboard route. The Capacitor Android app opens the Google flow in the system browser and receives the authorization code through the `com.smartspend.ai://auth/callback` Android deep link.
 
 ## Local run
 

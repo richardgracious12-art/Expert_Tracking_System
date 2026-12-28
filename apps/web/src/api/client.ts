@@ -1,4 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
+import { Capacitor } from "@capacitor/core";
+import { App } from "@capacitor/app";
+import { Browser } from "@capacitor/browser";
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
 const TOKEN_KEY = "smartspend_access_token";
 const REFRESH_KEY = "smartspend_refresh_token";
@@ -405,19 +408,77 @@ export async function establishBackendSession() {
   return { id: data.session.user.id, email: data.session.user.email ?? "", full_name: (data.session.user.user_metadata?.full_name as string | undefined) ?? null, avatar_url: (data.session.user.user_metadata?.avatar_url as string | undefined) ?? null };
 }
 
+const NATIVE_OAUTH_REDIRECT = "com.smartspend.ai://auth/callback";
+let nativeOAuthListenerReady: Promise<void> | null = null;
+
+async function ensureNativeOAuthCallbackListener(): Promise<void> {
+  if (!Capacitor.isNativePlatform()) return;
+  if (!nativeOAuthListenerReady) {
+    nativeOAuthListenerReady = App.addListener("appUrlOpen", async ({ url }) => {
+      let callback: URL;
+      try {
+        callback = new URL(url);
+      } catch {
+        return;
+      }
+      if (
+        callback.protocol !== "com.smartspend.ai:" ||
+        callback.hostname !== "auth" ||
+        callback.pathname !== "/callback"
+      ) return;
+
+      try {
+        const providerError = callback.searchParams.get("error_description") ??
+          callback.searchParams.get("error");
+        if (providerError) throw new Error(providerError);
+        const code = callback.searchParams.get("code");
+        if (!code) throw new Error("Google sign-in returned without an authorization code.");
+
+        const { error } = await supabase!.auth.exchangeCodeForSession(code);
+        if (error) throw error;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : "Google sign-in could not be completed.";
+        window.dispatchEvent(new CustomEvent("smartspend:oauth-error", { detail: message }));
+      } finally {
+        await Browser.close().catch(() => undefined);
+      }
+    }).then(() => undefined).catch((error) => {
+      nativeOAuthListenerReady = null;
+      throw error;
+    });
+  }
+  await nativeOAuthListenerReady;
+}
+
 export async function signInWithGoogle() {
   if (!supabase)
     throw new Error(
       "Configure VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY first.",
     );
-  const { error } = await supabase.auth.signInWithOAuth({
+
+  const isNative = Capacitor.isNativePlatform();
+  if (isNative) await ensureNativeOAuthCallbackListener();
+
+  // Preserve the current route (the public dashboard is hosted at /app/).
+  // Native builds return through an Android intent filter instead of localhost.
+  const webRedirect = new URL(window.location.href);
+  webRedirect.search = "";
+  webRedirect.hash = "";
+
+  const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
     options: {
-      redirectTo: window.location.origin,
+      redirectTo: isNative ? NATIVE_OAUTH_REDIRECT : webRedirect.toString(),
+      skipBrowserRedirect: isNative,
       queryParams: { access_type: "offline", prompt: "consent" },
     },
   });
   if (error) throw error;
+
+  if (isNative) {
+    if (!data.url) throw new Error("Supabase did not return the Google sign-in URL.");
+    await Browser.open({ url: data.url });
+  }
 }
 
 if (supabase) {
