@@ -1,0 +1,2 @@
+date,type,amount,currency,account_id,category_id,description,merchant,payment_method
+2026-12-01,expense,250.00,INR,REPLACE_WITH_YOUR_ACCOUNT_UUID,REPLACE_WITH_CATEGORY_UUID,Example groceries,Example Store,UPI

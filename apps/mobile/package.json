@@ -1,0 +1,26 @@
+{
+  "name": "smartspend-android",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Capacitor Android shell for the SmartSpend AI apps/web dashboard",
+  "type": "module",
+  "scripts": {
+    "build:web": "npm --prefix ../web run build",
+    "android:add": "npx cap add android",
+    "android:sync": "npm run build:web && npx cap sync android",
+    "android:open": "npx cap open android",
+    "android:debug": "npm run android:sync && cd android && gradlew.bat assembleDebug",
+    "android:release": "npm run android:sync && cd android && gradlew.bat assembleRelease",
+    "android:doctor": "npx cap doctor",
+    "typecheck": "tsc --noEmit --target ES2022 --module ESNext --moduleResolution bundler --strict --skipLibCheck capacitor.config.ts"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/core": "^7.6.11",
+    "@capacitor/splash-screen": "^7.0.5"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.6.11",
+    "typescript": "^5.9.3"
+  }
+}

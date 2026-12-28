@@ -1,0 +1,24 @@
+SMARTSPEND AI - ANDROID CONNECTION GUIDE (PHASES 0-7)
+
+1) Keep the existing apps/web/.env and backend/.env files as they are. This guide and launcher do not modify them. The mobile launcher also does not edit apps/mobile/.env.
+
+2) Install mobile packages once if needed:
+   cd apps/mobile
+   npm ci
+   npm run typecheck
+   npx expo-doctor
+
+3) Start FastAPI in a separate PowerShell window from the project root:
+   cd backend
+   .\.venv\Scripts\Activate.ps1
+   python -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+
+4) Check the backend from the laptop at http://localhost:8000/health and from the phone browser at http://<LAPTOP_WIFI_IPV4>:8000/health. Use the Wi-Fi IPv4 address shown by ipconfig (not a virtual Ethernet address). If the phone cannot open it, allow inbound TCP port 8000 on Windows Defender Firewall for Private networks and ensure the Wi-Fi has no client/AP isolation.
+
+5) From the project root, run .\start_mobile.ps1 and choose 1 (LAN). If Expo Go cannot load the bundle because the router blocks local device traffic, stop Expo and run the launcher again choosing 2 (Tunnel). Tunnel only carries the Expo development bundle; the phone still needs to reach the FastAPI URL over the laptop Wi-Fi IP.
+
+6) If the app opens but shows API/network errors, test the phone browser health URL first. A successful Expo QR connection does not prove that the backend is reachable.
+
+7) Alternative to Expo Go: create a development/preview Android APK with EAS Build and install it on the phone. This is a separate native build and may require an Expo/EAS account and build configuration. Do not use an APK as a workaround for an unreachable backend; the API must still be reachable.
+
+Do not share .env files or paste their contents into chats. Keep Supabase service-role/secret keys out of the mobile app.

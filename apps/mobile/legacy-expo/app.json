@@ -1,0 +1,40 @@
+{
+  "expo": {
+    "name": "SmartSpend AI",
+    "slug": "smartspend-ai",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "scheme": "smartspend",
+    "splash": {
+      "backgroundColor": "#F5F7FB"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.smartspend.ai"
+    },
+    "android": {
+      "package": "com.smartspend.ai",
+      "adaptiveIcon": {
+        "backgroundColor": "#F5F7FB"
+      },
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
+    },
+    "plugins": [
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Allow SmartSpend AI to use your camera to capture receipts."
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "028986df-592f-468d-adac-dd32fdbab286"
+      }
+    }
+  }
+}

@@ -1,0 +1,440 @@
+{
+  "name": "SmartSpend AI Design System",
+  "version": "2.0.0",
+  "description": "Canonical graphite and electric-lime design tokens used by the SmartSpend AI web dashboard and analytics surfaces.",
+  "colors": {
+    "primary": {
+      "50": "#f7ffe9",
+      "100": "#efffd0",
+      "200": "#e1ffab",
+      "300": "#d1ff78",
+      "400": "#c4fa5d",
+      "500": "#b8f34b",
+      "600": "#9edb35",
+      "700": "#7fb526",
+      "800": "#5e8a1c",
+      "900": "#3e5d14",
+      "950": "#263b0d"
+    },
+    "slate": {
+      "50": "#f3f6f8",
+      "100": "#e6ecef",
+      "200": "#cbd5dc",
+      "300": "#aebbc4",
+      "400": "#929eaa",
+      "500": "#74828e",
+      "600": "#586671",
+      "700": "#3b4852",
+      "800": "#26323a",
+      "900": "#151d23",
+      "950": "#0b0e12"
+    },
+    "success": {
+      "50": "#eafbf3",
+      "100": "#d1f6e4",
+      "200": "#a7edc9",
+      "300": "#7de2b2",
+      "400": "#56d6a0",
+      "500": "#37bd85",
+      "600": "#259b6b",
+      "700": "#1c7955",
+      "800": "#175f45",
+      "900": "#124b38"
+    },
+    "danger": {
+      "50": "#fff0f1",
+      "100": "#ffe0e3",
+      "200": "#ffc1c8",
+      "300": "#ff9da7",
+      "400": "#ff7885",
+      "500": "#ed5c6b",
+      "600": "#d94354",
+      "700": "#b83243",
+      "800": "#942b39",
+      "900": "#762632"
+    },
+    "warning": {
+      "50": "#fff8e8",
+      "100": "#ffefc7",
+      "200": "#ffe09a",
+      "300": "#ffd071",
+      "400": "#ffbd55",
+      "500": "#f3a63e",
+      "600": "#d8872d",
+      "700": "#ad6725",
+      "800": "#895123",
+      "900": "#704322"
+    },
+    "info": {
+      "50": "#edf6ff",
+      "100": "#d9ebff",
+      "200": "#b8d9ff",
+      "300": "#93c6ff",
+      "400": "#75baff",
+      "500": "#529de9",
+      "600": "#367fc8",
+      "700": "#2c65a0",
+      "800": "#274f7a",
+      "900": "#233f60"
+    },
+    "categories": {
+      "food": "#a78bfa",
+      "transportation": "#38bdf8",
+      "education": "#60a5fa",
+      "shopping": "#f472b6",
+      "entertainment": "#fbbf24",
+      "healthcare": "#34d399",
+      "accommodation": "#818cf8",
+      "utilities": "#2dd4bf",
+      "travel": "#fb923c",
+      "other": "#a1a1aa",
+      "income": "#56d6a0"
+    },
+    "semantic": {
+      "bgPrimary": "#0b0e12",
+      "bgSecondary": "#14191f",
+      "bgTertiary": "#1a2129",
+      "bgInverse": "#f3f6f8",
+      "textPrimary": "#f3f6f8",
+      "textSecondary": "#c4cdd5",
+      "textMuted": "#929eaa",
+      "textInverse": "#151d23",
+      "borderPrimary": "rgba(190,205,218,0.12)",
+      "borderSecondary": "rgba(190,205,218,0.20)",
+      "borderFocus": "#b8f34b",
+      "borderError": "#ff7885",
+      "borderSuccess": "#56d6a0"
+    },
+    "darkMode": {
+      "bgPrimary": "#0b0e12",
+      "bgSecondary": "#14191f",
+      "bgTertiary": "#1a2129",
+      "bgInverse": "#f3f6f8",
+      "textPrimary": "#f3f6f8",
+      "textSecondary": "#c4cdd5",
+      "textMuted": "#929eaa",
+      "textInverse": "#151d23",
+      "borderPrimary": "rgba(190,205,218,0.12)",
+      "borderSecondary": "rgba(190,205,218,0.20)",
+      "borderFocus": "#d1ff78",
+      "borderError": "#ff7885",
+      "borderSuccess": "#56d6a0",
+      "primary500": "#b8f34b",
+      "success500": "#56d6a0",
+      "danger500": "#ff7885",
+      "warning500": "#ffbd55"
+    }
+  },
+  "typography": {
+    "fontFamilies": {
+      "sans": "'DM Sans', 'Manrope', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      "mono": "'JetBrains Mono', 'SFMono-Regular', Consolas, monospace"
+    },
+    "fontWeights": {
+      "normal": 400,
+      "medium": 500,
+      "semibold": 600,
+      "bold": 700
+    },
+    "typeScale": {
+      "xs": {
+        "size": "12px",
+        "lineHeight": "1.5",
+        "weight": 400
+      },
+      "sm": {
+        "size": "14px",
+        "lineHeight": "1.5",
+        "weight": 400
+      },
+      "base": {
+        "size": "16px",
+        "lineHeight": "1.6",
+        "weight": 400
+      },
+      "lg": {
+        "size": "18px",
+        "lineHeight": "1.6",
+        "weight": 400
+      },
+      "xl": {
+        "size": "20px",
+        "lineHeight": "1.5",
+        "weight": 500
+      },
+      "2xl": {
+        "size": "24px",
+        "lineHeight": "1.4",
+        "weight": 600
+      },
+      "3xl": {
+        "size": "30px",
+        "lineHeight": "1.3",
+        "weight": 700
+      },
+      "4xl": {
+        "size": "36px",
+        "lineHeight": "1.2",
+        "weight": 700
+      }
+    },
+    "numberDisplay": {
+      "fontFamily": "{fontFamilies.mono}",
+      "fontVariantNumeric": "tabular-nums"
+    }
+  },
+  "spacing": {
+    "base": "4px",
+    "scale": {
+      "0": "0",
+      "1": "0.25rem",
+      "2": "0.5rem",
+      "3": "0.75rem",
+      "4": "1rem",
+      "5": "1.25rem",
+      "6": "1.5rem",
+      "8": "2rem",
+      "10": "2.5rem",
+      "12": "3rem",
+      "16": "4rem",
+      "20": "5rem",
+      "24": "6rem"
+    },
+    "layout": {
+      "pagePadding": {
+        "mobile": "0.75rem",
+        "tablet": "1.25rem",
+        "desktop": "clamp(1.5rem, 3vw, 3rem)"
+      },
+      "cardPadding": {
+        "mobile": "1rem",
+        "desktop": "1.375rem"
+      },
+      "componentGap": "1rem",
+      "sectionGap": "2rem"
+    }
+  },
+  "borderRadius": {
+    "none": "0",
+    "sm": "0.625rem",
+    "md": "0.75rem",
+    "lg": "0.9375rem",
+    "xl": "1.125rem",
+    "2xl": "1.25rem",
+    "full": "9999px"
+  },
+  "shadows": {
+    "sm": "0 4px 14px rgba(0,0,0,.14)",
+    "md": "0 12px 34px rgba(0,0,0,.20), inset 0 1px rgba(255,255,255,.025)",
+    "lg": "0 20px 48px rgba(0,0,0,.28)",
+    "xl": "0 28px 90px rgba(0,0,0,.42)"
+  },
+  "breakpoints": {
+    "sm": "640px",
+    "md": "768px",
+    "lg": "1024px",
+    "xl": "1280px",
+    "2xl": "1536px"
+  },
+  "animation": {
+    "durations": {
+      "fast": "150ms",
+      "normal": "250ms",
+      "slow": "350ms"
+    },
+    "easings": {
+      "standard": "cubic-bezier(0.4, 0, 0.2, 1)",
+      "emphasized": "cubic-bezier(0.4, 0, 0, 1)",
+      "decelerated": "cubic-bezier(0, 0, 0.2, 1)"
+    },
+    "patterns": {
+      "modal": "scale + fade (200ms)",
+      "toast": "slide up + fade (300ms)",
+      "pageTransition": "fade (150ms)",
+      "buttonPress": "scale 0.98 (100ms)",
+      "cardHover": "shadow increase (200ms)",
+      "chartLoad": "staggered draw (500ms)",
+      "tabSwitch": "cross-fade (200ms)"
+    }
+  },
+  "components": {
+    "button": {
+      "variants": [
+        "primary",
+        "secondary",
+        "ghost",
+        "danger",
+        "outline"
+      ],
+      "sizes": {
+        "sm": {
+          "height": "32px",
+          "paddingX": "16px",
+          "paddingY": "8px",
+          "fontSize": "14px"
+        },
+        "md": {
+          "height": "42px",
+          "paddingX": "17px",
+          "paddingY": "10px",
+          "fontSize": "13px"
+        },
+        "lg": {
+          "height": "48px",
+          "paddingX": "24px",
+          "paddingY": "12px",
+          "fontSize": "16px"
+        }
+      },
+      "states": [
+        "default",
+        "hover",
+        "active",
+        "focus",
+        "disabled",
+        "loading"
+      ]
+    },
+    "input": {
+      "sizes": {
+        "sm": {
+          "height": "32px",
+          "paddingX": "12px",
+          "paddingY": "6px",
+          "fontSize": "14px"
+        },
+        "md": {
+          "height": "40px",
+          "paddingX": "12px",
+          "paddingY": "9px",
+          "fontSize": "13px"
+        },
+        "lg": {
+          "height": "48px",
+          "paddingX": "16px",
+          "paddingY": "10px",
+          "fontSize": "16px"
+        }
+      },
+      "states": [
+        "default",
+        "hover",
+        "focus",
+        "error",
+        "disabled"
+      ],
+      "types": [
+        "text",
+        "number",
+        "email",
+        "password",
+        "date",
+        "select",
+        "textarea"
+      ]
+    },
+    "card": {
+      "variants": [
+        "default",
+        "metric",
+        "outlined",
+        "elevated"
+      ],
+      "padding": {
+        "mobile": "1rem",
+        "desktop": "1.5rem"
+      }
+    },
+    "table": {
+      "rowHeight": {
+        "mobile": "56px",
+        "desktop": "48px"
+      },
+      "headerHeight": "40px"
+    },
+    "modal": {
+      "sizes": {
+        "sm": "320px",
+        "md": "480px",
+        "lg": "640px",
+        "xl": "800px",
+        "full": "95vw"
+      },
+      "backdrop": "rgba(3,7,9,.76)",
+      "animation": "scale + fade (200ms)"
+    },
+    "tooltip": {
+      "delay": "200ms",
+      "animation": "fade (150ms)",
+      "offset": "8px"
+    },
+    "badge": {
+      "sizes": {
+        "sm": "20px",
+        "md": "24px"
+      },
+      "variants": [
+        "default",
+        "success",
+        "danger",
+        "warning",
+        "info",
+        "outline"
+      ]
+    },
+    "avatar": {
+      "sizes": {
+        "xs": "24px",
+        "sm": "32px",
+        "md": "40px",
+        "lg": "48px",
+        "xl": "64px"
+      }
+    },
+    "chart": {
+      "colors": {
+        "palette": [
+          "{categories.food}",
+          "{categories.transportation}",
+          "{categories.education}",
+          "{categories.shopping}",
+          "{categories.entertainment}",
+          "{categories.healthcare}",
+          "{categories.accommodation}",
+          "{categories.utilities}",
+          "{categories.travel}",
+          "{categories.other}"
+        ],
+        "income": "#56d6a0",
+        "expense": "#ff7885",
+        "neutral": "#929eaa"
+      },
+      "fonts": {
+        "labels": "{fontFamilies.sans}",
+        "values": "{fontFamilies.mono}"
+      }
+    }
+  },
+  "accessibility": {
+    "contrastRatios": {
+      "textNormal": "4.5:1",
+      "textLarge": "3:1",
+      "uiComponents": "3:1",
+      "focusIndicators": "3:1"
+    },
+    "focusRing": {
+      "width": "2px",
+      "offset": "3px",
+      "color": "#d1ff78"
+    },
+    "reducedMotion": "respect prefers-reduced-motion"
+  },
+  "touchTargets": {
+    "minimum": {
+      "iOS": "44x44pt",
+      "android": "48x48dp"
+    },
+    "buttonHeight": "48dp minimum",
+    "listItemHeight": "56dp minimum"
+  }
+}

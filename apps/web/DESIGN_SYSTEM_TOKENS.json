@@ -1,0 +1,307 @@
+{
+  "name": "SmartSpend AI Design System",
+  "version": "1.0.0",
+  "colors": {
+    "primary": {
+      "50": "#eff6ff",
+      "100": "#dbeafe",
+      "200": "#bfdbfe",
+      "300": "#93c5fd",
+      "400": "#60a5fa",
+      "500": "#3b82f6",
+      "600": "#2563eb",
+      "700": "#1d4ed8",
+      "800": "#1e40af",
+      "900": "#1e3a8a",
+      "950": "#172554"
+    },
+    "slate": {
+      "50": "#f8fafc",
+      "100": "#f1f5f9",
+      "200": "#e2e8f0",
+      "300": "#cbd5e1",
+      "400": "#94a3b8",
+      "500": "#64748b",
+      "600": "#475569",
+      "700": "#334155",
+      "800": "#1e293b",
+      "900": "#0f172a",
+      "950": "#020617"
+    },
+    "success": {
+      "50": "#f0fdf4",
+      "100": "#dcfce7",
+      "200": "#bbf7d0",
+      "300": "#86efac",
+      "400": "#4ade80",
+      "500": "#22c55e",
+      "600": "#16a34a",
+      "700": "#15803d",
+      "800": "#166534",
+      "900": "#14532d"
+    },
+    "danger": {
+      "50": "#fef2f2",
+      "100": "#fee2e2",
+      "200": "#fecaca",
+      "300": "#fca5a5",
+      "400": "#f87171",
+      "500": "#ef4444",
+      "600": "#dc2626",
+      "700": "#b91c1c",
+      "800": "#991b1b",
+      "900": "#7f1d1d"
+    },
+    "warning": {
+      "50": "#fffbeb",
+      "100": "#fef3c7",
+      "200": "#fde68a",
+      "300": "#fcd34d",
+      "400": "#fbbf24",
+      "500": "#f59e0b",
+      "600": "#d97706",
+      "700": "#b45309",
+      "800": "#92400e",
+      "900": "#78350f"
+    },
+    "info": {
+      "50": "#eff6ff",
+      "100": "#dbeafe",
+      "200": "#bfdbfe",
+      "300": "#93c5fd",
+      "400": "#60a5fa",
+      "500": "#3b82f6",
+      "600": "#2563eb",
+      "700": "#1d4ed8",
+      "800": "#1e40af",
+      "900": "#1e3a8a"
+    },
+    "categories": {
+      "food": "#ef4444",
+      "transportation": "#3b82f6",
+      "education": "#8b5cf6",
+      "shopping": "#ec4899",
+      "entertainment": "#f59e0b",
+      "healthcare": "#10b981",
+      "accommodation": "#6366f1",
+      "utilities": "#14b8a6",
+      "travel": "#f97316",
+      "other": "#9ca3af",
+      "income": "#22c55e"
+    },
+    "semantic": {
+      "bgPrimary": "#f8fafc",
+      "bgSecondary": "#f1f5f9",
+      "bgTertiary": "#e2e8f0",
+      "bgInverse": "#0f172a",
+      "textPrimary": "#0f172a",
+      "textSecondary": "#475569",
+      "textMuted": "#94a3b8",
+      "textInverse": "#f8fafc",
+      "borderPrimary": "#e2e8f0",
+      "borderSecondary": "#cbd5e1",
+      "borderFocus": "#3b82f6",
+      "borderError": "#ef4444",
+      "borderSuccess": "#22c55e"
+    },
+    "darkMode": {
+      "bgPrimary": "#020617",
+      "bgSecondary": "#0f172a",
+      "bgTertiary": "#1e293b",
+      "bgInverse": "#f8fafc",
+      "textPrimary": "#f8fafc",
+      "textSecondary": "#cbd5e1",
+      "textMuted": "#94a3b8",
+      "textInverse": "#0f172a",
+      "borderPrimary": "#1e293b",
+      "borderSecondary": "#334155",
+      "borderFocus": "#60a5fa",
+      "borderError": "#f87171",
+      "borderSuccess": "#4ade80",
+      "primary500": "#60a5fa",
+      "success500": "#4ade80",
+      "danger500": "#f87171",
+      "warning500": "#fbbf24"
+    }
+  },
+  "typography": {
+    "fontFamilies": {
+      "sans": "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      "mono": "JetBrains Mono, 'Fira Code', monospace"
+    },
+    "fontWeights": {
+      "normal": 400,
+      "medium": 500,
+      "semibold": 600,
+      "bold": 700
+    },
+    "typeScale": {
+      "xs": { "size": "12px", "lineHeight": "1.5", "weight": 400 },
+      "sm": { "size": "14px", "lineHeight": "1.5", "weight": 400 },
+      "base": { "size": "16px", "lineHeight": "1.6", "weight": 400 },
+      "lg": { "size": "18px", "lineHeight": "1.6", "weight": 400 },
+      "xl": { "size": "20px", "lineHeight": "1.5", "weight": 500 },
+      "2xl": { "size": "24px", "lineHeight": "1.4", "weight": 600 },
+      "3xl": { "size": "30px", "lineHeight": "1.3", "weight": 700 },
+      "4xl": { "size": "36px", "lineHeight": "1.2", "weight": 700 }
+    },
+    "numberDisplay": {
+      "fontFamily": "JetBrains Mono, 'Fira Code', monospace",
+      "fontVariantNumeric": "tabular-nums"
+    }
+  },
+  "spacing": {
+    "base": "4px",
+    "scale": {
+      "0": "0",
+      "1": "0.25rem",
+      "2": "0.5rem",
+      "3": "0.75rem",
+      "4": "1rem",
+      "5": "1.25rem",
+      "6": "1.5rem",
+      "8": "2rem",
+      "10": "2.5rem",
+      "12": "3rem",
+      "16": "4rem",
+      "20": "5rem",
+      "24": "6rem"
+    },
+    "layout": {
+      "pagePadding": { "mobile": "1.5rem", "tablet": "2rem", "desktop": "2.5rem" },
+      "cardPadding": { "mobile": "1rem", "desktop": "1.5rem" },
+      "componentGap": "1rem",
+      "sectionGap": "2rem"
+    }
+  },
+  "borderRadius": {
+    "none": "0",
+    "sm": "0.25rem",
+    "md": "0.375rem",
+    "lg": "0.5rem",
+    "xl": "0.75rem",
+    "2xl": "1rem",
+    "full": "9999px"
+  },
+  "shadows": {
+    "sm": "0 1px 2px 0 rgb(0 0 0 / 0.05)",
+    "md": "0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)",
+    "lg": "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
+    "xl": "0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1)"
+  },
+  "breakpoints": {
+    "sm": "640px",
+    "md": "768px",
+    "lg": "1024px",
+    "xl": "1280px",
+    "2xl": "1536px"
+  },
+  "animation": {
+    "durations": {
+      "fast": "150ms",
+      "normal": "250ms",
+      "slow": "350ms"
+    },
+    "easings": {
+      "standard": "cubic-bezier(0.4, 0, 0.2, 1)",
+      "emphasized": "cubic-bezier(0.4, 0, 0, 1)",
+      "decelerated": "cubic-bezier(0, 0, 0.2, 1)"
+    },
+    "patterns": {
+      "modal": "scale + fade (200ms)",
+      "toast": "slide up + fade (300ms)",
+      "pageTransition": "fade (150ms)",
+      "buttonPress": "scale 0.98 (100ms)",
+      "cardHover": "shadow increase (200ms)",
+      "chartLoad": "staggered draw (500ms)",
+      "tabSwitch": "cross-fade (200ms)"
+    }
+  },
+  "components": {
+    "button": {
+      "variants": ["primary", "secondary", "ghost", "danger", "outline"],
+      "sizes": {
+        "sm": { "height": "32px", "paddingX": "16px", "paddingY": "8px", "fontSize": "14px" },
+        "md": { "height": "40px", "paddingX": "20px", "paddingY": "10px", "fontSize": "16px" },
+        "lg": { "height": "48px", "paddingX": "24px", "paddingY": "12px", "fontSize": "16px" }
+      },
+      "states": ["default", "hover", "active", "focus", "disabled", "loading"]
+    },
+    "input": {
+      "sizes": {
+        "sm": { "height": "32px", "paddingX": "12px", "paddingY": "6px", "fontSize": "14px" },
+        "md": { "height": "40px", "paddingX": "14px", "paddingY": "8px", "fontSize": "16px" },
+        "lg": { "height": "48px", "paddingX": "16px", "paddingY": "10px", "fontSize": "16px" }
+      },
+      "states": ["default", "hover", "focus", "error", "disabled"],
+      "types": ["text", "number", "email", "password", "date", "select", "textarea"]
+    },
+    "card": {
+      "variants": ["default", "metric", "outlined", "elevated"],
+      "padding": { "mobile": "1rem", "desktop": "1.5rem" }
+    },
+    "table": {
+      "rowHeight": { "mobile": "56px", "desktop": "48px" },
+      "headerHeight": "40px"
+    },
+    "modal": {
+      "sizes": { "sm": "320px", "md": "480px", "lg": "640px", "xl": "800px", "full": "95vw" },
+      "backdrop": "rgba(0, 0, 0, 0.5)",
+      "animation": "scale + fade (200ms)"
+    },
+    "tooltip": {
+      "delay": "200ms",
+      "animation": "fade (150ms)",
+      "offset": "8px"
+    },
+    "badge": {
+      "sizes": { "sm": "20px", "md": "24px" },
+      "variants": ["default", "success", "danger", "warning", "info", "outline"]
+    },
+    "avatar": {
+      "sizes": { "xs": "24px", "sm": "32px", "md": "40px", "lg": "48px", "xl": "64px" }
+    },
+    "chart": {
+      "colors": {
+        "palette": [
+          "#ef4444",
+          "#3b82f6",
+          "#8b5cf6",
+          "#ec4899",
+          "#f59e0b",
+          "#10b981",
+          "#6366f1",
+          "#14b8a6",
+          "#f97316",
+          "#9ca3af"
+        ],
+        "income": "#22c55e",
+        "expense": "#ef4444",
+        "neutral": "#94a3b8"
+      },
+      "fonts": {
+        "labels": "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+        "values": "JetBrains Mono, 'Fira Code', monospace"
+      }
+    }
+  },
+  "accessibility": {
+    "contrastRatios": {
+      "textNormal": "4.5:1",
+      "textLarge": "3:1",
+      "uiComponents": "3:1",
+      "focusIndicators": "3:1"
+    },
+    "focusRing": {
+      "width": "2px",
+      "offset": "2px",
+      "color": "#3b82f6"
+    },
+    "reducedMotion": "respect prefers-reduced-motion"
+  },
+  "touchTargets": {
+    "minimum": { "iOS": "44x44pt", "android": "48x48dp" },
+    "buttonHeight": "48dp minimum",
+    "listItemHeight": "56dp minimum"
+  }
+}
