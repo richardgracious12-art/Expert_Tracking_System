@@ -462,10 +462,18 @@ function App() {
                 window.setTimeout(() => {
                   void CapacitorApp.exitApp();
                 }, 430);
-              } else if (window.history.length > 1) {
-                window.history.back();
               } else {
-                window.location.assign("/");
+                // Run the same dashboard slide-out on the standalone website
+                // before navigating back (or returning to the site homepage).
+                if (dashboardExiting) return;
+                setDashboardExiting(true);
+                window.setTimeout(() => {
+                  if (window.history.length > 1) {
+                    window.history.back();
+                  } else {
+                    window.location.assign("/");
+                  }
+                }, 430);
               }
             }}
           >
