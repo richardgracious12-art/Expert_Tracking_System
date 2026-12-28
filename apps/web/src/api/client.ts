@@ -2,7 +2,19 @@ import { createClient } from "@supabase/supabase-js";
 import { Capacitor } from "@capacitor/core";
 import { App } from "@capacitor/app";
 import { Browser } from "@capacitor/browser";
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
+const configuredApiUrl = import.meta.env.VITE_API_URL || "";
+const configuredApiIsLocal =
+  configuredApiUrl.startsWith("http://localhost") ||
+  configuredApiUrl.startsWith("https://localhost") ||
+  configuredApiUrl.startsWith("http://127.0.0.1") ||
+  configuredApiUrl.startsWith("https://127.0.0.1");
+// Keep localhost for browser development only. A production website or installed
+// Android app must always talk to the deployed HTTPS API, never the developer PC.
+const API_BASE_URL = configuredApiUrl && !configuredApiIsLocal
+  ? configuredApiUrl
+  : import.meta.env.DEV && !Capacitor.isNativePlatform()
+    ? "http://localhost:8000"
+    : "https://smartspend-api-ynfr.onrender.com";
 const TOKEN_KEY = "smartspend_access_token";
 const REFRESH_KEY = "smartspend_refresh_token";
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined;

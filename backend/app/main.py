@@ -86,6 +86,9 @@ configured_origins = [
 ]
 if settings.APP_ENV.lower() != "production":
     configured_origins.extend(["http://localhost:5173", "http://127.0.0.1:5173"])
+# Capacitor Android WebView uses https://localhost (androidScheme=https).
+# Allow the native shell to call the same API as the deployed web dashboard.
+configured_origins.extend(["https://localhost", "capacitor://localhost"])
 app.add_middleware(
     CORSMiddleware,
     allow_origins=sorted(set(configured_origins)),

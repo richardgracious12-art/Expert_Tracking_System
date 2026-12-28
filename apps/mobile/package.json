@@ -19,7 +19,8 @@
     "@capacitor/app": "^7.0.2",
     "@capacitor/browser": "^7.0.2",
     "@capacitor/core": "^7.6.11",
-    "@capacitor/splash-screen": "^7.0.5"
+    "@capacitor/splash-screen": "^7.0.5",
+    "@capacitor/status-bar": "^7.0.2"
   },
   "devDependencies": {
     "@capacitor/cli": "^7.6.11",
