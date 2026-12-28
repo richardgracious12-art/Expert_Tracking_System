@@ -70,9 +70,9 @@ def test_phase11_pdf_and_image_failure_branches(monkeypatch):
         def __init__(self, stream): self.pages=[Page()]
     pdf.PdfReader=Reader
     monkeypatch.setitem(sys.modules,"pypdf",pdf)
-    monkeypatch.setitem(sys.modules,"PIL",types.ModuleType("PIL"))
-    monkeypatch.setitem(sys.modules,"PIL.Image",types.SimpleNamespace(open=lambda s: None))
-    monkeypatch.setitem(sys.modules,"pytesseract",types.SimpleNamespace(image_to_string=lambda i:""))
+    import subprocess
+    monkeypatch.setattr("app.phase11.shutil.which", lambda name: "tesseract")
+    monkeypatch.setattr("app.phase11.subprocess.run", lambda *a, **k: (_ for _ in ()).throw(subprocess.CalledProcessError(1, a[0])))
     with pytest.raises(HTTPException) as e:
         _extract_text(b"pdf", "application/pdf")
     assert e.value.status_code == 422

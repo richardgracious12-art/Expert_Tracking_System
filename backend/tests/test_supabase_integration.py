@@ -24,12 +24,11 @@ def test_protected_routes_reject_missing_or_invalid_supabase_token(monkeypatch):
     monkeypatch.setattr(settings, "SUPABASE_ANON_KEY", "sb_publishable_test")
     monkeypatch.setattr("httpx.get", lambda *a, **k: _response(401, {"message": "invalid"}))
     with TestClient(app) as client:
-        # FastAPI HTTPBearer returns 403 when Authorization header is absent,
+        # FastAPI HTTPBearer returns 403 when Authorization is absent,
         # and 401 when the token is present but invalid.
         assert client.get("/accounts/").status_code in (401, 403)
         assert client.get("/categories/").status_code in (401, 403)
         assert client.get("/transactions/").status_code in (401, 403)
-        # With an invalid token the Supabase mock returns 401, so the API must also return 401.
         bad = {"Authorization": "Bearer invalid-token"}
         assert client.get("/accounts/", headers=bad).status_code == 401
         assert client.get("/transactions/", headers=bad).status_code == 401
@@ -62,7 +61,9 @@ def test_accounts_use_verified_user_jwt_for_postgrest(monkeypatch):
 
 def test_financial_module_routes_are_registered():
     from app.main import app
-    paths = {route.path for route in app.routes}
+    # Use the public OpenAPI schema instead of inspecting FastAPI's internal
+    # route objects, whose structure changed in newer FastAPI releases.
+    paths = set(app.openapi()["paths"])
     expected = {
         "/budgets", "/budgets/{item_id}", "/goals", "/goals/{item_id}/contributions",
         "/recurring-payments", "/receipts", "/notifications", "/notifications/read-all",
@@ -73,7 +74,6 @@ def test_financial_module_routes_are_registered():
 def test_financial_module_input_validation():
     from app.financial_modules import BudgetIn, GoalIn, RecurringIn, ReceiptIn
     from pydantic import ValidationError
-    import pytest
     with pytest.raises(ValidationError):
         BudgetIn(amount="0", start_date="2026-01-01")
     with pytest.raises(ValidationError):

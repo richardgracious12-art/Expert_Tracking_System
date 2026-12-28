@@ -125,16 +125,8 @@ def test_phase11_voice_more_branches():
 
 def test_phase11_extract_text_image_and_pdf(monkeypatch):
     from app.phase11 import _extract_text
-    class ImageObj:
-        def convert(self, mode): return self
-    class ImageModule:
-        @staticmethod
-        def open(stream): return ImageObj()
-    monkeypatch.setitem(sys.modules,"PIL",types.ModuleType("PIL"))
-    monkeypatch.setitem(sys.modules,"PIL.Image",ImageModule)
-    tess=types.ModuleType("pytesseract")
-    tess.image_to_string=lambda image:"Cafe\nTotal INR 10.00"
-    monkeypatch.setitem(sys.modules,"pytesseract",tess)
+    monkeypatch.setattr("app.phase11.shutil.which", lambda name: "tesseract")
+    monkeypatch.setattr("app.phase11.subprocess.run", lambda *a, **k: SimpleNamespace(stdout="Cafe\nTotal INR 10.00"))
     assert _extract_text(b"image","image/png")[0].startswith("Cafe")
 
     class Page:

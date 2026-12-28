@@ -7,7 +7,11 @@ required. All receipt downloads and database writes use the caller's JWT.
 from __future__ import annotations
 
 import io
+import os
 import re
+import shutil
+import subprocess
+import tempfile
 from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import PurePosixPath
@@ -26,21 +30,13 @@ ALLOWED_MIME = {"image/jpeg", "image/png", "image/webp", "application/pdf"}
 
 
 def _extract_text(content: bytes, mime: str) -> tuple[str, str]:
-    """Extract text using locally installed Tesseract; return actionable errors."""
-    try:
-        import pytesseract
-        from PIL import Image
-    except ImportError as exc:
-        raise HTTPException(
-            503,
-            "Receipt OCR is not installed. Install backend requirements and the Tesseract OCR application, then restart the API.",
-        ) from exc
-    try:
-        if mime == "application/pdf":
-            try:
-                from pypdf import PdfReader
-            except ImportError as exc:
-                raise HTTPException(503, "PDF OCR support requires pypdf. Install backend requirements.") from exc
+    """Extract text with the Tesseract executable, without Pillow bindings."""
+    if mime == "application/pdf":
+        try:
+            from pypdf import PdfReader
+        except ImportError as exc:
+            raise HTTPException(503, "PDF receipt support requires pypdf. Install backend requirements.") from exc
+        try:
             reader = PdfReader(io.BytesIO(content))
             pages = []
             for page in reader.pages[:10]:
@@ -50,13 +46,45 @@ def _extract_text(content: bytes, mime: str) -> tuple[str, str]:
                 else:
                     raise HTTPException(422, "This PDF contains scanned pages. Upload it as an image or use a searchable PDF.")
             return "\n".join(pages), "tesseract"
-        image = Image.open(io.BytesIO(content)).convert("RGB")
-        return pytesseract.image_to_string(image), "tesseract"
-    except HTTPException:
-        raise
-    except Exception as exc:
-        raise HTTPException(422, "The receipt could not be read. Try a clearer JPG, PNG, WEBP or searchable PDF.") from exc
+        except HTTPException:
+            raise
+        except Exception as exc:
+            raise HTTPException(422, "The PDF receipt could not be read.") from exc
 
+    suffix = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}.get(mime)
+    if suffix is None:
+        raise HTTPException(415, "Unsupported receipt image format")
+    executable = shutil.which("tesseract")
+    if not executable and os.name == "nt":
+        windows_path = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
+        if os.path.isfile(windows_path):
+            executable = windows_path
+    if not executable:
+        raise HTTPException(503, "Tesseract OCR is not installed or is not available on PATH.")
+
+    temp_path = None
+    try:
+        with tempfile.NamedTemporaryFile(prefix="smartspend-ocr-", suffix=suffix, delete=False) as image_file:
+            image_file.write(content)
+            temp_path = image_file.name
+        result = subprocess.run(
+            [executable, temp_path, "stdout"],
+            check=True,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=30,
+        )
+        return result.stdout, "tesseract"
+    except subprocess.TimeoutExpired as exc:
+        raise HTTPException(504, "Receipt OCR took too long. Try a smaller or clearer image.") from exc
+    except subprocess.CalledProcessError as exc:
+        raise HTTPException(422, "The receipt image could not be processed by Tesseract.") from exc
+    except OSError as exc:
+        raise HTTPException(503, "Tesseract OCR could not be started.") from exc
+    finally:
+        if temp_path and os.path.exists(temp_path):
+            os.unlink(temp_path)
 
 def _parse_receipt(text: str) -> dict[str, Any]:
     lines = [re.sub(r"\s+", " ", x).strip() for x in text.splitlines() if x.strip()]
@@ -82,7 +110,6 @@ def _parse_receipt(text: str) -> dict[str, Any]:
             except Exception:
                 pass
     total = None
-    # Prefer a value on a line labelled total / grand total / amount paid.
     for value, line in reversed(amounts):
         if re.search(r"\b(grand\s+total|total|amount\s+paid|net\s+amount|payable)\b", line, re.I):
             total = value
