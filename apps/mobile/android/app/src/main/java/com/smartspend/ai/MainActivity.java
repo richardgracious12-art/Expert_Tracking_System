@@ -1,6 +1,7 @@
 package com.smartspend.ai;
 
 import android.graphics.Color;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.Window;
@@ -15,41 +16,51 @@ import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
+    private static final int SMARTSPEND_BACKGROUND = Color.rgb(16, 17, 18);
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        // Android 15 enforces edge-to-edge for apps targeting API 35. Keep the
-        // WebView below the real system bars by applying their insets exactly
-        // once at the native content root.
+        // Draw edge-to-edge, then apply system and cutout insets once to the
+        // native content root. The WebView remains inside that safe rectangle.
         Window window = getWindow();
         WindowCompat.setDecorFitsSystemWindows(window, false);
         window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
         window.clearFlags(WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS);
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-        window.setStatusBarColor(Color.WHITE);
-        window.setNavigationBarColor(Color.rgb(16, 17, 18));
+        window.setStatusBarColor(SMARTSPEND_BACKGROUND);
+        window.setNavigationBarColor(SMARTSPEND_BACKGROUND);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.setStatusBarContrastEnforced(false);
+            window.setNavigationBarContrastEnforced(false);
+        }
 
         WindowInsetsControllerCompat controller =
             new WindowInsetsControllerCompat(window, window.getDecorView());
-        controller.setAppearanceLightStatusBars(true);
+        // False requests light (white) system icons on the dark system bars.
+        controller.setAppearanceLightStatusBars(false);
         controller.setAppearanceLightNavigationBars(false);
 
         View content = findViewById(android.R.id.content);
-        content.setBackgroundColor(Color.WHITE);
+        content.setBackgroundColor(SMARTSPEND_BACKGROUND);
+        if (getBridge() != null && getBridge().getWebView() != null) {
+            getBridge().getWebView().setBackgroundColor(SMARTSPEND_BACKGROUND);
+            getBridge().getWebView().setOverScrollMode(View.OVER_SCROLL_NEVER);
+        }
+
         ViewCompat.setOnApplyWindowInsetsListener(content, (view, windowInsets) -> {
-            Insets systemBars = windowInsets.getInsets(
+            Insets safeInsets = windowInsets.getInsets(
                 WindowInsetsCompat.Type.systemBars()
                     | WindowInsetsCompat.Type.displayCutout()
             );
             view.setPadding(
-                systemBars.left,
-                systemBars.top,
-                systemBars.right,
-                systemBars.bottom
+                safeInsets.left,
+                safeInsets.top,
+                safeInsets.right,
+                safeInsets.bottom
             );
-            // The native root owns these insets. Do not let WebView apply the
-            // same values again through CSS env(safe-area-inset-*).
+            // Do not also apply CSS env(safe-area-inset-*) inside the WebView.
             return WindowInsetsCompat.CONSUMED;
         });
         ViewCompat.requestApplyInsets(content);

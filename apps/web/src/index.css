@@ -48,39 +48,6 @@ button {
   letter-spacing: -0.7px;
   padding: 0 9px;
 }
-.dashboard-back-btn {
-  width: 30px;
-  height: 30px;
-  flex: 0 0 30px;
-  align-self: center;
-  transform: translateY(3px);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: #000;
-  color: #fff;
-  transition: transform .18s ease, background .18s ease;
-}
-.dashboard-back-btn:hover {
-  background: #202020;
-  transform: translate(0, 3px) scale(1.05);
-}
-.dashboard-back-btn:focus-visible {
-  outline: 3px solid #8dc8ff;
-  outline-offset: 3px;
-}
-.dashboard-back-btn svg {
-  width: 20px;
-  height: 20px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 3.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
 .brand-mark {
   width: 33px;
   height: 33px;
@@ -2734,18 +2701,6 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
 @media(max-width:420px){.people-summary-grid{grid-template-columns:1fr}.people-modal .form-row{grid-template-columns:1fr}}
 
 
-/* Native APK: mirror the website dashboard launcher's slide-out hide animation. */
-.app-shell.dashboard-exiting {
-  animation: nativeDashboardSlideOut .42s cubic-bezier(.7, 0, .84, 0) both;
-  pointer-events: none;
-}
-@keyframes nativeDashboardSlideOut {
-  to { transform: translateX(105%); opacity: .15; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .app-shell.dashboard-exiting { animation-duration: .01ms; }
-}
-
 /* Keep uploaded profile photos circular, regardless of their original aspect ratio. */
 .avatar,
 .top-avatar {
@@ -2786,3 +2741,16 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
     padding-bottom: 32px;
   }
 }
+
+
+/* Keep browser and native WebView canvas areas on the existing SmartSpend dark surface.
+   Native Android owns system insets; mobile browsers paint their safe areas from this canvas. */
+html, body, #root {
+  min-height: 100%;
+  background-color: #101112;
+}
+html { background: #101112; }
+body { background-color: #101112; }
+#root { min-height: 100vh; min-height: 100dvh; }
+.app-shell { min-height: 100vh; min-height: 100dvh; background-color: #101112; }
+.main-area { background-color: #101112; }

@@ -5,8 +5,6 @@ import { formatMoney } from "./shared/formatters";
 import { useFinancialData } from "./features/financial/useFinancialData";
 import { EmptyState as Empty } from "./shared/EmptyState";
 import { FormEvent, ReactNode, Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
-import { App as CapacitorApp } from "@capacitor/app";
-import { Capacitor } from "@capacitor/core";
 
 const AdvancedFeatures = lazy(() => import("./features/AdvancedFeatures"));
 const PreferencesPanel = lazy(() => import("./features/PreferencesPanel"));
@@ -118,7 +116,6 @@ function App() {
     [editingAccount, setEditingAccount] = useState<Account | null>(null),
     [editingCategory, setEditingCategory] = useState<Category | null>(null),
     [mobileNav, setMobileNav] = useState(false),
-    [dashboardExiting, setDashboardExiting] = useState(false),
     [preferencesOpen, setPreferencesOpen] = useState(false),
     [authMode, setAuthMode] = useState<
       "login" | "register" | "forgot" | "reset"
@@ -472,35 +469,9 @@ function App() {
     ["advanced", "Advanced tools", Sparkles],
   ] as const;
   return (
-    <div className={`app-shell ${dashboardExiting ? "dashboard-exiting" : ""}`}>
+    <div className="app-shell">
       <aside className={`sidebar ${mobileNav ? "open" : ""}`}>
         <div className="brand">
-          <button
-            className="dashboard-back-btn"
-            type="button"
-            aria-label="Go back"
-            title="Go back"
-            onClick={() => {
-              if (window.parent !== window) {
-                window.parent.postMessage({ type: "smartspend:close-dashboard" }, window.location.origin);
-              } else if (Capacitor.isNativePlatform()) {
-                if (dashboardExiting) return;
-                setDashboardExiting(true);
-                // Match the website launcher's slide-out transition before
-                // closing the native app and returning to the previous screen.
-                window.setTimeout(() => {
-                  void CapacitorApp.exitApp();
-                }, 430);
-              } else {
-                // The website dashboard must be opened from the main site
-                // launcher so it has an underlying page to reveal. Never
-                // hijack browser history or redirect to the homepage here.
-                return;
-              }
-            }}
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18 9 12l6-6" /></svg>
-          </button>
           <span className="brand-mark"><img className="brand-logo-image" src="/smartspend-favicon.png" alt="" /></span>{" "}
           smartspend<span className="brand-ai">AI</span>
         </div>

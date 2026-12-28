@@ -10,8 +10,8 @@ import './index.css';
 // a second time. Mobile browsers continue to use CSS safe-area environment vars.
 if (Capacitor.isNativePlatform()) {
   document.documentElement.classList.add('capacitor-native');
-  void StatusBar.setStyle({ style: Style.Dark });
-  void StatusBar.setBackgroundColor({ color: '#ffffff' }).catch(() => undefined);
+  void StatusBar.setStyle({ style: Style.Light });
+  void StatusBar.setBackgroundColor({ color: '#101112' }).catch(() => undefined);
 }
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
