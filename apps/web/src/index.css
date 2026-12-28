@@ -2734,6 +2734,18 @@ button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
 @media(max-width:420px){.people-summary-grid{grid-template-columns:1fr}.people-modal .form-row{grid-template-columns:1fr}}
 
 
+/* Native APK: mirror the website dashboard launcher's slide-out hide animation. */
+.app-shell.dashboard-exiting {
+  animation: nativeDashboardSlideOut .42s cubic-bezier(.7, 0, .84, 0) both;
+  pointer-events: none;
+}
+@keyframes nativeDashboardSlideOut {
+  to { transform: translateX(105%); opacity: .15; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell.dashboard-exiting { animation-duration: .01ms; }
+}
+
 /* Keep uploaded profile photos circular, regardless of their original aspect ratio. */
 .avatar,
 .top-avatar {

@@ -5,6 +5,8 @@ import { formatMoney } from "./shared/formatters";
 import { useFinancialData } from "./features/financial/useFinancialData";
 import { EmptyState as Empty } from "./shared/EmptyState";
 import { FormEvent, ReactNode, Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
+import { App as CapacitorApp } from "@capacitor/app";
+import { Capacitor } from "@capacitor/core";
 
 const AdvancedFeatures = lazy(() => import("./features/AdvancedFeatures"));
 const PreferencesPanel = lazy(() => import("./features/PreferencesPanel"));
@@ -94,6 +96,7 @@ function App() {
     [editingAccount, setEditingAccount] = useState<Account | null>(null),
     [editingCategory, setEditingCategory] = useState<Category | null>(null),
     [mobileNav, setMobileNav] = useState(false),
+    [dashboardExiting, setDashboardExiting] = useState(false),
     [preferencesOpen, setPreferencesOpen] = useState(false),
     [authMode, setAuthMode] = useState<
       "login" | "register" | "forgot" | "reset"
@@ -440,7 +443,7 @@ function App() {
     ["advanced", "Advanced tools", Sparkles],
   ] as const;
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${dashboardExiting ? "dashboard-exiting" : ""}`}>
       <aside className={`sidebar ${mobileNav ? "open" : ""}`}>
         <div className="brand">
           <button
@@ -451,6 +454,14 @@ function App() {
             onClick={() => {
               if (window.parent !== window) {
                 window.parent.postMessage({ type: "smartspend:close-dashboard" }, window.location.origin);
+              } else if (Capacitor.isNativePlatform()) {
+                if (dashboardExiting) return;
+                setDashboardExiting(true);
+                // Match the website launcher's slide-out transition before
+                // closing the native app and returning to the previous screen.
+                window.setTimeout(() => {
+                  void CapacitorApp.exitApp();
+                }, 430);
               } else if (window.history.length > 1) {
                 window.history.back();
               } else {
