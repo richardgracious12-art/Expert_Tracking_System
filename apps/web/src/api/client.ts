@@ -20,6 +20,20 @@ export async function uploadReceiptFile(file: File): Promise<{ path: string }> {
   if (error) throw new Error(`Receipt upload failed: ${error.message}`);
   return { path };
 }
+export async function uploadProfileAvatar(file: File): Promise<string> {
+  if (!supabase) throw new Error("Supabase is not configured.");
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+  if (authError || !authData.user) throw new Error("Please sign in again before uploading a profile photo.");
+  const extension = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : file.type === "image/gif" ? "gif" : "jpg";
+  const path = `${authData.user.id}/avatar.${extension}`;
+  const { error } = await supabase.storage.from("avatars").upload(path, file, {
+    upsert: true, contentType: file.type, cacheControl: "3600",
+  });
+  if (error) throw new Error(`Profile photo upload failed: ${error.message}`);
+  const { data } = supabase.storage.from("avatars").getPublicUrl(path);
+  return `${data.publicUrl}?v=${Date.now()}`;
+}
+
 export async function deleteReceiptFile(path: string): Promise<void> {
   if (!supabase) throw new Error("Supabase is not configured.");
   const bucket = import.meta.env.VITE_SUPABASE_RECEIPTS_BUCKET || "receipts";
@@ -154,6 +168,7 @@ export interface User {
   id: string;
   email: string;
   full_name?: string | null;
+  avatar_url?: string | null;
 }
 export interface Account {
   id: string;
@@ -361,7 +376,7 @@ export async function signInWithPassword(email: string, password: string) {
   if (error) throw error;
   if (!data.session) throw new Error("Supabase did not return an active session.");
   setToken(data.session.access_token, data.session.refresh_token);
-  return { id: data.user.id, email: data.user.email ?? email, full_name: (data.user.user_metadata?.full_name as string | undefined) ?? null };
+  return { id: data.user.id, email: data.user.email ?? email, full_name: (data.user.user_metadata?.full_name as string | undefined) ?? null, avatar_url: (data.user.user_metadata?.avatar_url as string | undefined) ?? null };
 }
 
 export async function signUpWithPassword(email: string, password: string, fullName: string) {
@@ -387,7 +402,7 @@ export async function establishBackendSession() {
   if (error) throw error;
   if (!data.session) return null;
   setToken(data.session.access_token, data.session.refresh_token);
-  return { id: data.session.user.id, email: data.session.user.email ?? "", full_name: (data.session.user.user_metadata?.full_name as string | undefined) ?? null };
+  return { id: data.session.user.id, email: data.session.user.email ?? "", full_name: (data.session.user.user_metadata?.full_name as string | undefined) ?? null, avatar_url: (data.session.user.user_metadata?.avatar_url as string | undefined) ?? null };
 }
 
 export async function signInWithGoogle() {

@@ -1,6 +1,6 @@
 import { ChangeEvent, useEffect, useState } from "react";
 import { Bell, Camera, Check, Palette, ShieldCheck, UserRound, X, Smartphone } from "lucide-react";
-import { getToken, supabase, User } from "../api/client";
+import { getToken, supabase, User, uploadProfileAvatar } from "../api/client";
 
 const API = (import.meta.env.VITE_API_URL || "http://localhost:8000").replace(/\/$/, "");
 type AlertPrefs = Record<string, boolean>;
@@ -31,7 +31,7 @@ async function authenticatedFetch(path: string, init: RequestInit = {}) {
 
 export default function PreferencesPanel({ user, onClose, onProfileUpdated }: Props) {
   const [name, setName] = useState(user.full_name || "");
-  const [avatar, setAvatar] = useState(() => localStorage.getItem(avatarKey(user.id)) || "");
+  const [avatar, setAvatar] = useState(() => user.avatar_url || localStorage.getItem(avatarKey(user.id)) || "");
   const [theme, setTheme] = useState(() => localStorage.getItem("smartspend_theme") || "dark");
   const [compact, setCompact] = useState(() => localStorage.getItem("smartspend_compact") === "true");
   const [message, setMessage] = useState("");
@@ -44,6 +44,31 @@ export default function PreferencesPanel({ user, onClose, onProfileUpdated }: Pr
   const [alertsError, setAlertsError] = useState("");
   const [pushBusy, setPushBusy] = useState(false);
   const [pushReady, setPushReady] = useState(false);
+
+  useEffect(() => {
+    if (!supabase || user.avatar_url || !avatar.startsWith("data:image/")) return;
+    let active = true;
+    (async () => {
+      try {
+        const blob = await (await fetch(avatar)).blob();
+        const extension = blob.type === "image/png" ? "png" : blob.type === "image/webp" ? "webp" : "jpg";
+        const file = new File([blob], `profile.${extension}`, { type: blob.type || "image/jpeg" });
+        if (file.size > 2 * 1024 * 1024) return;
+        const avatarUrl = await uploadProfileAvatar(file);
+        const { error: updateError } = await supabase!.auth.updateUser({ data: { avatar_url: avatarUrl } });
+        if (updateError) throw updateError;
+        if (active) {
+          localStorage.removeItem(avatarKey(user.id));
+          setAvatar(avatarUrl);
+          onProfileUpdated({ ...user, avatar_url: avatarUrl });
+          setMessage("Your previous device photo has been moved to secure account storage.");
+        }
+      } catch (cause) {
+        if (active) setError(cause instanceof Error ? `Could not migrate your existing photo: ${cause.message}` : "Could not migrate your existing photo.");
+      }
+    })();
+    return () => { active = false; };
+  }, [user.id, user.avatar_url]);
 
   useEffect(() => {
     document.body.dataset.theme = theme;
@@ -171,19 +196,25 @@ export default function PreferencesPanel({ user, onClose, onProfileUpdated }: Pr
     } finally { setPushBusy(false); }
   };
 
-  const chooseAvatar = (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+  const chooseAvatar = async (event: ChangeEvent<HTMLInputElement>) => {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith("image/")) { setError("Choose an image file."); return; }
-    if (file.size > 2 * 1024 * 1024) { setError("Profile images must be 2 MB or smaller."); return; }
-    const reader = new FileReader();
-    reader.onload = () => {
-      const value = String(reader.result || "");
-      setAvatar(value); localStorage.setItem(avatarKey(user.id), value);
-      setMessage("Profile photo saved on this device."); onProfileUpdated({ ...user }); setError("");
-    };
-    reader.onerror = () => setError("Could not read this image.");
-    reader.readAsDataURL(file);
+    setBusy(true); setError(""); setMessage("");
+    try {
+      if (!file.type.startsWith("image/")) throw new Error("Choose an image file.");
+      if (file.size > 2 * 1024 * 1024) throw new Error("Profile images must be 2 MB or smaller.");
+      if (!supabase) throw new Error("Supabase authentication is not configured.");
+      const avatarUrl = await uploadProfileAvatar(file);
+      const { error: updateError } = await supabase.auth.updateUser({ data: { avatar_url: avatarUrl } });
+      if (updateError) throw updateError;
+      localStorage.removeItem(avatarKey(user.id));
+      setAvatar(avatarUrl);
+      onProfileUpdated({ ...user, avatar_url: avatarUrl });
+      setMessage("Profile photo uploaded and saved to your account.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not upload profile photo.");
+    } finally { setBusy(false); input.value = ""; }
   };
 
   const saveProfile = async () => {
@@ -213,7 +244,7 @@ export default function PreferencesPanel({ user, onClose, onProfileUpdated }: Pr
       <div className="preferences-body">
         <section className="preferences-section">
           <div className="preferences-section-title"><UserRound size={18}/><div><b>Profile identity</b><small>Your account details and profile image</small></div></div>
-          <div className="profile-editor"><div className="profile-photo">{avatar ? <img src={avatar} alt="Profile"/> : <span>{initials}</span>}<label className="photo-edit" title="Choose profile photo"><Camera size={15}/><input type="file" accept="image/*" onChange={chooseAvatar} aria-label="Choose profile photo"/></label></div><div><b>{name || "Your profile"}</b><small>{user.email}</small><p>JPG, PNG or WebP · maximum 2 MB</p></div></div>
+          <div className="profile-editor"><div className="profile-photo">{avatar ? <img src={avatar} alt="Profile"/> : <span>{initials}</span>}<label className="photo-edit" title="Choose profile photo"><Camera size={15}/><input type="file" accept="image/*" onChange={chooseAvatar} aria-label="Choose profile photo"/></label></div><div><b>{name || "Your profile"}</b><small>{user.email}</small><p>JPG, PNG, WebP or GIF · maximum 2 MB</p></div></div>
           <label className="preferences-field">Display name<input value={name} onChange={e => setName(e.target.value)} maxLength={80} placeholder="Your name"/></label>
           <button className="primary-btn" onClick={saveProfile} disabled={busy}>{busy ? "Saving…" : "Save profile"}</button>
         </section>
@@ -236,7 +267,7 @@ export default function PreferencesPanel({ user, onClose, onProfileUpdated }: Pr
           {alertsError && <div className="notice error" role="alert">{alertsError}</div>}
           <p className="advanced-footnote">Browser push requires HTTPS (localhost is supported), browser permission, and API VAPID configuration. Email delivery requires server-side email configuration.</p>
         </section>
-        <div className="preferences-privacy"><ShieldCheck size={18}/><span><b>Privacy note</b><small>Your profile photo is stored in this browser on this device. It is not uploaded to a server or shared across devices.</small></span></div>
+        <div className="preferences-privacy"><ShieldCheck size={18}/><span><b>Privacy note</b><small>Your profile photo is stored securely in your account’s Supabase Storage and syncs across your signed-in devices.</small></span></div>
         {message && <div className="preferences-success"><Check size={16}/>{message}</div>}{error && <div className="notice error">{error}</div>}
       </div>
       <footer className="preferences-footer"><span>SmartSpend AI · Personal workspace</span><button className="secondary-btn" onClick={onClose}>Done</button></footer>
