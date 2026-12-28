@@ -131,7 +131,11 @@ dashboardLink?.addEventListener('click', (event) => {
     openDashboard();
   }
 });
-document.querySelector('#app-launcher-close')?.addEventListener('click', closeDashboard);
+window.addEventListener('message', (event) => {
+  if (event.origin === window.location.origin && event.data?.type === 'smartspend:close-dashboard') {
+    closeDashboard();
+  }
+});
 launcher?.addEventListener('click', (event) => {
   if (event.target === launcher) closeDashboard();
 });

@@ -443,6 +443,23 @@ function App() {
     <div className="app-shell">
       <aside className={`sidebar ${mobileNav ? "open" : ""}`}>
         <div className="brand">
+          <button
+            className="dashboard-back-btn"
+            type="button"
+            aria-label="Go back"
+            title="Go back"
+            onClick={() => {
+              if (window.parent !== window) {
+                window.parent.postMessage({ type: "smartspend:close-dashboard" }, window.location.origin);
+              } else if (window.history.length > 1) {
+                window.history.back();
+              } else {
+                window.location.assign("/");
+              }
+            }}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18 9 12l6-6" /></svg>
+          </button>
           <span className="brand-mark"><img className="brand-logo-image" src="/smartspend-favicon.png" alt="" /></span>{" "}
           smartspend<span className="brand-ai">AI</span>
         </div>
