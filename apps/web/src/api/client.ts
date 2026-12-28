@@ -10,7 +10,16 @@ const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as
   string | undefined;
 export const supabase =
   supabaseUrl && supabaseAnonKey
-    ? createClient(supabaseUrl, supabaseAnonKey)
+    ? createClient(supabaseUrl, supabaseAnonKey, {
+      auth: {
+        // Native Google OAuth must use PKCE so Supabase returns an authorization
+        // code to the app's custom-scheme callback.
+        flowType: "pkce",
+        detectSessionInUrl: true,
+        persistSession: true,
+        autoRefreshToken: true,
+      },
+    })
     : null;
 export async function uploadReceiptFile(file: File): Promise<{ path: string }> {
   if (!supabase) throw new Error("Supabase is not configured.");
@@ -432,10 +441,21 @@ async function ensureNativeOAuthCallbackListener(): Promise<void> {
           callback.searchParams.get("error");
         if (providerError) throw new Error(providerError);
         const code = callback.searchParams.get("code");
-        if (!code) throw new Error("Google sign-in returned without an authorization code.");
-
-        const { error } = await supabase!.auth.exchangeCodeForSession(code);
-        if (error) throw error;
+        if (code) {
+          const { error } = await supabase!.auth.exchangeCodeForSession(code);
+          if (error) throw error;
+        } else {
+          // Some Supabase/provider configurations can return an implicit-flow
+          // token pair in the URL fragment instead of a PKCE code.
+          const fragment = new URLSearchParams(callback.hash.replace(/^#/, ""));
+          const access_token = fragment.get("access_token") ?? callback.searchParams.get("access_token");
+          const refresh_token = fragment.get("refresh_token") ?? callback.searchParams.get("refresh_token");
+          if (!access_token || !refresh_token) {
+            throw new Error("Google sign-in returned no authorization code or session tokens. Check the Supabase redirect URL and OAuth flow settings.");
+          }
+          const { error } = await supabase!.auth.setSession({ access_token, refresh_token });
+          if (error) throw error;
+        }
       } catch (error) {
         const message = error instanceof Error ? error.message : "Google sign-in could not be completed.";
         window.dispatchEvent(new CustomEvent("smartspend:oauth-error", { detail: message }));
