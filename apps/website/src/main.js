@@ -101,12 +101,20 @@ const openDashboard = () => {
   document.querySelector('#app-launcher-close')?.focus();
 };
 const closeDashboard = () => {
-  if (!launcher || !frame) return;
-  launcher.classList.remove('open');
-  launcher.setAttribute('aria-hidden', 'true');
-  document.body.style.overflow = '';
-  frame.src = 'about:blank';
-  dashboardOpener?.focus?.();
+  if (!launcher || !frame || !launcher.classList.contains('open') || launcher.classList.contains('closing')) return;
+  launcher.classList.add('closing');
+  const finishClose = () => {
+    launcher.classList.remove('open', 'closing');
+    launcher.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+    frame.src = 'about:blank';
+    dashboardOpener?.focus?.();
+  };
+  launcher.addEventListener('animationend', (event) => {
+    if (event.target === launcher && launcher.classList.contains('closing')) finishClose();
+  }, { once: true });
+  // Fallback for browsers that suppress animations.
+  window.setTimeout(finishClose, 500);
 };
 dashboardLink?.addEventListener('click', (event) => {
   // On Android, prefer the installed SmartSpend app. If it is not installed,
