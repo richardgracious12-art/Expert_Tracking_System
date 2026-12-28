@@ -463,17 +463,10 @@ function App() {
                   void CapacitorApp.exitApp();
                 }, 430);
               } else {
-                // Run the same dashboard slide-out on the standalone website
-                // before navigating back (or returning to the site homepage).
-                if (dashboardExiting) return;
-                setDashboardExiting(true);
-                window.setTimeout(() => {
-                  if (window.history.length > 1) {
-                    window.history.back();
-                  } else {
-                    window.location.assign("/");
-                  }
-                }, 430);
+                // The website dashboard must be opened from the main site
+                // launcher so it has an underlying page to reveal. Never
+                // hijack browser history or redirect to the homepage here.
+                return;
               }
             }}
           >
