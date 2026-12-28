@@ -39,6 +39,8 @@ class Settings(BaseSettings):
     RATE_LIMIT_WINDOW_SECONDS: int = 60
     REDIS_URL: str = ""
     RATE_LIMIT_BACKEND: str = "memory"
+    # Explicitly permit the process-local limiter on single-instance deployments.
+    ALLOW_IN_MEMORY_RATE_LIMIT: bool = False
     SENTRY_DSN: str = ""
     VAPID_PUBLIC_KEY: str = ""
     VAPID_PRIVATE_KEY: str = ""

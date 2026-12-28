@@ -36,8 +36,15 @@ async def lifespan(app: FastAPI):
         origins = [item.strip() for item in settings.FRONTEND_ORIGIN.split(",") if item.strip()]
         if not origins or any(not item.startswith("https://") for item in origins):
             raise RuntimeError("Production FRONTEND_ORIGIN must contain public HTTPS origins only.")
-        if settings.RATE_LIMIT_BACKEND.lower() != "redis" or not settings.REDIS_URL:
-            raise RuntimeError("Production requires RATE_LIMIT_BACKEND=redis and REDIS_URL for shared rate limiting.")
+        rate_limit_backend = settings.RATE_LIMIT_BACKEND.lower()
+        if rate_limit_backend == "redis":
+            if not settings.REDIS_URL:
+                raise RuntimeError("RATE_LIMIT_BACKEND=redis requires REDIS_URL.")
+        elif not (rate_limit_backend == "memory" and settings.ALLOW_IN_MEMORY_RATE_LIMIT):
+            raise RuntimeError(
+                "Production requires redis, or explicitly enabled in-memory rate limiting "
+                "for a single-instance deployment."
+            )
 
     # Supabase is authoritative when configured; only initialize the local
     # SQLite compatibility store for standalone development without Supabase.
