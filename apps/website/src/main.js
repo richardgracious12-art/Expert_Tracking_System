@@ -109,6 +109,23 @@ const closeDashboard = () => {
   dashboardOpener?.focus?.();
 };
 dashboardLink?.addEventListener('click', (event) => {
+  // On Android, prefer the installed SmartSpend app. If it is not installed,
+  // return to the website dashboard automatically after a short fallback delay.
+  const isAndroid = /Android/i.test(navigator.userAgent);
+  if (isAndroid && config.openNativeAppOnAndroid !== false) {
+    event.preventDefault();
+    let appWasOpened = false;
+    const markAppOpened = () => { appWasOpened = true; };
+    document.addEventListener('visibilitychange', markAppOpened, { once: true });
+    window.location.href = 'com.smartspend.ai://dashboard';
+    window.setTimeout(() => {
+      document.removeEventListener('visibilitychange', markAppOpened);
+      if (!appWasOpened && document.visibilityState === 'visible' && config.embedDashboard !== false) {
+        openDashboard();
+      }
+    }, 1100);
+    return;
+  }
   if (config.embedDashboard !== false) {
     event.preventDefault();
     openDashboard();
