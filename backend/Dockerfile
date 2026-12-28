@@ -1,4 +1,4 @@
-﻿# Reproducible production image for the FastAPI service.
+# Reproducible production image for the FastAPI service.
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -25,7 +25,8 @@ USER appuser
 
 EXPOSE 10000
 
+# Dockerfile HEALTHCHECK uses CMD (not Compose's CMD-SHELL).
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-  CMD-SHELL curl --fail --silent "http://127.0.0.1:${PORT:-10000}/health/ready" || exit 1
+  CMD curl --fail --silent "http://127.0.0.1:${PORT:-10000}/health/ready" || exit 1
 
 CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-10000} --proxy-headers --forwarded-allow-ips '*'"]
