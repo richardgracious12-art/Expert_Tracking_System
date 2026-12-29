@@ -1,6 +1,6 @@
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from fastapi.middleware.cors import CORSMiddleware
 import logging
 from app.core.operations import RateLimitMiddleware, RequestLoggingMiddleware
@@ -93,7 +93,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=sorted(set(configured_origins)),
     allow_credentials=True,
-    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "Accept", "X-Requested-With"],
 )
 for router in [register_router,login_router,session_router,reset_router,oauth_router,profile_router,accounts_router,categories_router,transactions_router,reports_router,financial_modules_router,phase6_router,ai_router,financial_ai_router,assistant_router,phase11_router,phase12_router,people_settlements_router]:app.include_router(router)
@@ -122,5 +122,12 @@ async def readiness():
         "environment": settings.APP_ENV,
         "supabase_configured": bool(settings.SUPABASE_URL and settings.SUPABASE_ANON_KEY),
     }
+@app.head("/health/ready", tags=["operations"])
+async def readiness_head():
+    """HEAD-compatible readiness probe for uptime monitors."""
+    result = await readiness()
+    if isinstance(result, JSONResponse):
+        return Response(status_code=result.status_code)
+    return Response(status_code=200)
 @app.get("/")
 def root():return {"message":"SmartSpend AI API","docs":"/docs"}

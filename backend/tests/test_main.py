@@ -124,3 +124,10 @@ def test_supabase_configuration_disables_legacy_local_auth(client, monkeypatch):
     )
     assert response.status_code == 410
     assert "Supabase Auth" in response.json()["detail"]
+
+def test_readiness_supports_get_and_head(client):
+    get_response = client.get('/health/ready')
+    head_response = client.head('/health/ready')
+    assert get_response.status_code == 200
+    assert head_response.status_code == 200
+    assert head_response.content == b''
