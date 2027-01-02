@@ -407,16 +407,46 @@ export const api = {
 };
 export async function signInWithPassword(email: string, password: string) {
   if (!supabase) throw new Error("Configure VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.");
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  // Route password verification through FastAPI so account + network limits are
+  // enforced by the shared Redis store before Supabase Auth checks credentials.
+  const response = await fetch(`${API_BASE_URL}/auth/supabase/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
+  const payload = await response.json().catch(() => ({})) as {
+    access_token?: string;
+    refresh_token?: string;
+    detail?: string;
+    message?: string;
+    error?: string;
+  };
+  if (!response.ok) {
+    if (response.status === 429) {
+      const retryAfter = Number(response.headers.get("Retry-After") || 0);
+      throw new Error(retryAfter > 0
+        ? `Too many failed login attempts. Please try again in ${retryAfter} seconds.`
+        : (payload.detail || payload.message || "Too many login attempts. Please try again later."));
+    }
+    throw new Error(formatApiErrorMessage(payload, response.status));
+  }
+  if (!payload.access_token || !payload.refresh_token) {
+    throw new Error("Supabase did not return an active session.");
+  }
+  const { data, error } = await supabase.auth.setSession({
+    access_token: payload.access_token,
+    refresh_token: payload.refresh_token,
+  });
   if (error) throw error;
-  if (!data.session) throw new Error("Supabase did not return an active session.");
+  if (!data.session) throw new Error("Supabase did not persist the returned session.");
   setToken(data.session.access_token, data.session.refresh_token);
+  const user = data.session.user;
   return {
-    id: data.user.id,
-    email: data.user.email ?? email,
-    full_name: (data.user.user_metadata?.full_name as string | undefined) ?? null,
-    avatar_url: (data.user.user_metadata?.avatar_url as string | undefined)
-      ?? (data.user.user_metadata?.picture as string | undefined)
+    id: user.id,
+    email: user.email ?? email,
+    full_name: (user.user_metadata?.full_name as string | undefined) ?? null,
+    avatar_url: (user.user_metadata?.avatar_url as string | undefined)
+      ?? (user.user_metadata?.picture as string | undefined)
       ?? null,
   };
 }

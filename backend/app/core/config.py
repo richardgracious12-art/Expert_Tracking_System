@@ -39,6 +39,11 @@ class Settings(BaseSettings):
     RATE_LIMIT_WINDOW_SECONDS: int = 60
     REDIS_URL: str = ""
     RATE_LIMIT_BACKEND: str = "memory"
+    LOGIN_ACCOUNT_LIMIT: int = 5
+    LOGIN_NETWORK_LIMIT: int = 20
+    LOGIN_WINDOW_SECONDS: int = 900
+    LOGIN_BASE_COOLDOWN_SECONDS: int = 2
+    LOGIN_MAX_COOLDOWN_SECONDS: int = 300
     # Explicitly permit the process-local limiter on single-instance deployments.
     ALLOW_IN_MEMORY_RATE_LIMIT: bool = False
     SENTRY_DSN: str = ""

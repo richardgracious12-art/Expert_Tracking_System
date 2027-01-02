@@ -32,6 +32,8 @@ async def lifespan(app: FastAPI):
     if settings.APP_ENV.lower() == "production":
         if not settings.SUPABASE_URL or not settings.SUPABASE_ANON_KEY:
             raise RuntimeError("Production requires SUPABASE_URL and SUPABASE_ANON_KEY.")
+        if not settings.REDIS_URL:
+            raise RuntimeError("Production Supabase password login throttling requires REDIS_URL.")
         if len(settings.SECRET_KEY) < 32 or settings.SECRET_KEY.startswith("LOCAL-ONLY-"):
             raise RuntimeError("Production requires a unique SECRET_KEY of at least 32 characters.")
         origins = [item.strip() for item in settings.FRONTEND_ORIGIN.split(",") if item.strip()]
@@ -117,7 +119,7 @@ def health():
 @app.get("/health/ready", tags=["operations"])
 async def readiness():
     """Readiness probe checks required runtime dependencies without leaking secrets."""
-    if settings.APP_ENV.lower() == "production" and settings.RATE_LIMIT_BACKEND.lower() == "redis":
+    if settings.APP_ENV.lower() == "production" and settings.SUPABASE_URL:
         try:
             from redis.asyncio import Redis
             client = Redis.from_url(settings.REDIS_URL, socket_connect_timeout=2, socket_timeout=2)

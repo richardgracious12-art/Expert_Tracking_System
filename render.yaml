@@ -32,6 +32,16 @@ services:
         sync: false
       - key: RATE_LIMIT_BACKEND
         value: redis
+      - key: LOGIN_ACCOUNT_LIMIT
+        value: "5"
+      - key: LOGIN_NETWORK_LIMIT
+        value: "20"
+      - key: LOGIN_WINDOW_SECONDS
+        value: "900"
+      - key: LOGIN_BASE_COOLDOWN_SECONDS
+        value: "2"
+      - key: LOGIN_MAX_COOLDOWN_SECONDS
+        value: "300"
       - key: REDIS_URL
         sync: false
       - key: SENTRY_DSN
