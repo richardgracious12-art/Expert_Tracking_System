@@ -1288,6 +1288,20 @@ function CreateForm({
       };
     }
     try {
+      if (type === "transaction" && submittedTransactionType === "person_transfer") {
+        await api.createPeopleMoneyItem({
+          person_name: String(f.get("person_name") || "").trim(),
+          person_contact: String(f.get("person_contact") || "").trim() || null,
+          kind: "transfer",
+          amount: Number(f.get("amount")),
+          currency: String(f.get("currency") || "INR"),
+          transaction_date: String(f.get("date")),
+          due_date: null,
+          purpose: String(f.get("purpose") || "").trim(),
+        });
+        onCancel();
+        return;
+      }
       await onSave(data);
       if (type === "transaction" && suggestion && (submittedTransactionType === "income" || submittedTransactionType === "expense") && categoryId && categoryId !== suggestion.category_id) {
         try {
@@ -1377,7 +1391,8 @@ function CreateForm({
               >
                 <option value="expense">Expense</option>
                 <option value="income">Income</option>
-                <option value="transfer">Transfer</option>
+                <option value="transfer">Transfer between my accounts</option>
+                <option value="person_transfer">Transfer to a person</option>
                 <option value="refund">Refund</option>
               </select>
             </label>
@@ -1422,7 +1437,22 @@ function CreateForm({
               </select>
             </label>
           </div>
-          {transactionType === "transfer" ? (
+          {transactionType === "person_transfer" ? (
+            <>
+              <label>
+                Person&apos;s name
+                <input name="person_name" placeholder="e.g. Rahul" required maxLength={120} />
+              </label>
+              <label>
+                Contact (optional)
+                <input name="person_contact" placeholder="Phone number or email" maxLength={160} />
+              </label>
+              <label>
+                Purpose / notes
+                <input name="purpose" placeholder="e.g. Shared dinner or cab fare" maxLength={500} />
+              </label>
+            </>
+          ) : transactionType === "transfer" ? (
             <div className="form-row">
               <label>
                 From account
@@ -1475,6 +1505,7 @@ function CreateForm({
               </select>
             </label>
           )}
+          {transactionType !== "person_transfer" && <>
           <label>
             Category
             <select name="category_id" value={categoryId} onChange={(event) => setCategoryId(event.target.value)}>
@@ -1490,6 +1521,7 @@ function CreateForm({
             Merchant (optional)
             <input name="merchant" placeholder="Merchant or payee" />
           </label>
+          </>}
         </>
       )}
       {error && <div className="form-error">{error}</div>}

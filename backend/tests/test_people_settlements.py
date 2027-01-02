@@ -31,3 +31,19 @@ def test_item_schema_rejects_invalid_kind_and_amount():
 def test_payment_schema_requires_positive_amount():
     with pytest.raises(ValidationError):
         PaymentIn(amount=0,payment_date=date.today())
+
+
+def test_person_transfer_is_immediately_settled_and_not_outstanding():
+    row = {"id": "transfer-1", "person_name": "Maya", "kind": "transfer", "amount_minor": 275000,
+           "currency": "INR", "transaction_date": date.today().isoformat(), "due_date": None,
+           "purpose": "Shared travel booking"}
+    result = _out(row, [])
+    assert result["kind"] == "transfer"
+    assert result["paid"] == 2750
+    assert result["remaining"] == 0
+    assert result["status"] == "settled"
+    assert result["payments"] == []
+
+def test_item_schema_accepts_person_transfer():
+    item = ItemIn(person_name="Maya", kind="transfer", amount=2750, transaction_date=date.today())
+    assert item.kind == "transfer"

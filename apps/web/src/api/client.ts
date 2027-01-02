@@ -231,7 +231,7 @@ export interface Transaction {
 }
 export interface PeopleMoneyPayment { id: string; amount: number; payment_date: string; note: string; }
 export interface PeopleMoneyItem {
- id: string; person_name: string; person_contact: string | null; kind: "lent" | "borrowed" | "entrusted";
+ id: string; person_name: string; person_contact: string | null; kind: "lent" | "borrowed" | "entrusted" | "transfer";
  amount: number; paid: number; remaining: number; currency: string; transaction_date: string; due_date: string | null;
  purpose: string; status: "open" | "partially_paid" | "settled" | "overdue"; payments: PeopleMoneyPayment[];
 }
