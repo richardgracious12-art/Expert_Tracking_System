@@ -94,7 +94,7 @@ def test_untrusted_request_id_is_replaced():
     assert len(response.headers["X-Request-ID"]) <= 80
 
 
-def test_redis_backend_fails_closed_when_store_unavailable(monkeypatch):
+def test_redis_backend_uses_bounded_local_fallback_when_store_unavailable(monkeypatch):
     from app.core import operations
 
     class BrokenRedis:
@@ -126,8 +126,8 @@ def test_redis_backend_fails_closed_when_store_unavailable(monkeypatch):
 
     with TestClient(limited_app) as client:
         response = client.get("/probe")
-    assert response.status_code == 503
-    assert response.headers["Retry-After"] == "5"
+    assert response.status_code == 200
+    assert response.json() == {"ok": True}
 
 
 def test_production_readiness_fails_when_redis_is_unavailable(monkeypatch):
@@ -163,5 +163,6 @@ def test_production_readiness_fails_when_redis_is_unavailable(monkeypatch):
 
     with TestClient(main_module.app) as client:
         response = client.get("/health/ready")
-    assert response.status_code == 503
-    assert response.json() == {"status": "not_ready", "dependency": "rate_limit_store"}
+    assert response.status_code == 200
+    assert response.json()["status"] == "ready"
+    assert response.json()["rate_limit_store"] == "degraded_local_fallback"

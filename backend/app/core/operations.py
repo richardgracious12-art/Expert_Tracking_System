@@ -51,12 +51,19 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         self.key_prefix = key_prefix
         self.hits = defaultdict(deque)
         self._redis = None
+        # Avoid making every request wait on a failing remote Redis instance.
+        # During a short outage, enforce the same sliding-window limit locally.
+        self._redis_unavailable_until = 0.0
+        self._redis_failure_logged = False
 
     async def _redis_allowed(self, client: str) -> tuple[bool, int]:
         if self._redis is None:
             from redis.asyncio import Redis
-            self._redis = Redis.from_url(self.redis_url, decode_responses=True,
-                                         socket_connect_timeout=2, socket_timeout=2)
+            self._redis = Redis.from_url(
+                self.redis_url, decode_responses=True,
+                socket_connect_timeout=0.75, socket_timeout=0.75,
+                retry_on_timeout=False, health_check_interval=30,
+            )
         now_ms = int(time.time() * 1000)
         result = await self._redis.eval(
             self._LUA, 1, f"{self.key_prefix}:{client}", now_ms,
@@ -64,34 +71,40 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         )
         return bool(int(result[0])), int(result[1])
 
+    def _local_allowed(self, client: str) -> tuple[bool, int]:
+        now = time.monotonic()
+        bucket = self.hits[client]
+        cutoff = now - self.window_seconds
+        while bucket and bucket[0] <= cutoff:
+            bucket.popleft()
+        if len(bucket) >= self.requests:
+            return False, max(1, int(self.window_seconds - (now - bucket[0])))
+        bucket.append(now)
+        return True, 0
+
     async def dispatch(self, request: Request, call_next):
         if request.url.path in self.exempt_paths or request.method == "OPTIONS":
             return await call_next(request)
         client = request.client.host if request.client else "unknown"
-        if self.redis_url:
+        if self.redis_url and time.monotonic() >= self._redis_unavailable_until:
             try:
                 allowed, retry_after = await self._redis_allowed(client)
+                self._redis_failure_logged = False
             except Exception:
-                logger.exception("rate_limit_store_unavailable")
-                return JSONResponse(status_code=503,
-                    content={"detail": "Request protection is temporarily unavailable."},
-                    headers={"Retry-After": "5"})
-            if not allowed:
-                return JSONResponse(status_code=429,
-                    content={"detail": "Rate limit exceeded. Please try again later."},
-                    headers={"Retry-After": str(max(1, retry_after))})
+                # Availability fallback: keep enforcing the configured per-IP
+                # limit in-process while Redis is unreachable. This is not a
+                # global limit across multiple instances, so log degraded mode.
+                self._redis_unavailable_until = time.monotonic() + 15
+                if not self._redis_failure_logged:
+                    logger.exception("rate_limit_store_unavailable_using_local_fallback")
+                    self._redis_failure_logged = True
+                allowed, retry_after = self._local_allowed(client)
         else:
-            now = time.monotonic()
-            bucket = self.hits[client]
-            cutoff = now - self.window_seconds
-            while bucket and bucket[0] <= cutoff:
-                bucket.popleft()
-            if len(bucket) >= self.requests:
-                retry_after = max(1, int(self.window_seconds - (now - bucket[0])))
-                return JSONResponse(status_code=429,
-                    content={"detail": "Rate limit exceeded. Please try again later."},
-                    headers={"Retry-After": str(retry_after)})
-            bucket.append(now)
+            allowed, retry_after = self._local_allowed(client)
+        if not allowed:
+            return JSONResponse(status_code=429,
+                content={"detail": "Rate limit exceeded. Please try again later."},
+                headers={"Retry-After": str(max(1, retry_after))})
         return await call_next(request)
 
 

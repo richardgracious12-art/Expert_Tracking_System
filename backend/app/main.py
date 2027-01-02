@@ -119,21 +119,29 @@ def health():
 @app.get("/health/ready", tags=["operations"])
 async def readiness():
     """Readiness probe checks required runtime dependencies without leaking secrets."""
-    if settings.APP_ENV.lower() == "production" and settings.SUPABASE_URL:
+    rate_limit_store = "not_configured"
+    if settings.APP_ENV.lower() == "production" and settings.RATE_LIMIT_BACKEND.lower() == "redis":
         try:
             from redis.asyncio import Redis
-            client = Redis.from_url(settings.REDIS_URL, socket_connect_timeout=2, socket_timeout=2)
+            client = Redis.from_url(
+                settings.REDIS_URL, socket_connect_timeout=0.75,
+                socket_timeout=0.75, retry_on_timeout=False,
+            )
             try:
                 await client.ping()
+                rate_limit_store = "connected"
             finally:
                 await client.aclose()
         except Exception:
-            return JSONResponse(status_code=503, content={"status": "not_ready", "dependency": "rate_limit_store"})
+            # The middleware has a bounded local rate-limit fallback. Keep the
+            # API ready during a Redis outage instead of triggering restarts.
+            rate_limit_store = "degraded_local_fallback"
     return {
         "status": "ready",
         "version": "1.0.0",
         "environment": settings.APP_ENV,
         "supabase_configured": bool(settings.SUPABASE_URL and settings.SUPABASE_ANON_KEY),
+        "rate_limit_store": rate_limit_store,
     }
 @app.head("/health/ready", tags=["operations"])
 async def readiness_head():

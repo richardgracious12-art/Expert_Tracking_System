@@ -204,7 +204,7 @@ def test_rate_limit_redis_allow_deny_and_store_failure(monkeypatch):
     class Broken(Redis):
         async def eval(self,*a): raise OSError('redis offline')
     mw._redis=Broken()
-    unavailable=asyncio.run(mw.dispatch(request,ok)); assert unavailable.status_code == 503
+    unavailable=asyncio.run(mw.dispatch(request,ok)); assert unavailable.status_code == 200
 
 
 def test_supabase_request_non_json_error_and_empty_success(monkeypatch):
