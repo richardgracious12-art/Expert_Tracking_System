@@ -70,6 +70,16 @@ if settings.SENTRY_DSN:
         logging.getLogger(__name__).warning("SENTRY_DSN is set but sentry-sdk is not installed")
 
 app.add_middleware(RequestLoggingMiddleware)
+
+
+@app.middleware("http")
+async def prevent_shared_caching_of_authenticated_responses(request, call_next):
+    response = await call_next(request)
+    if request.headers.get("authorization"):
+        response.headers["Cache-Control"] = "private, no-store"
+        response.headers["CDN-Cache-Control"] = "no-store"
+        response.headers["Vary"] = "Authorization"
+    return response
 app.add_middleware(
     RateLimitMiddleware,
     requests=settings.RATE_LIMIT_REQUESTS,
