@@ -2794,3 +2794,54 @@ body { background-color: #101112; }
 @media (max-width:1100px) { .stats-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media (max-width:520px) { .stats-grid { grid-template-columns:repeat(2,minmax(0,1fr));gap:10px; } .stats-card { min-height:132px;padding:14px;border-radius:15px; } .stats-card .big-number { font-size:clamp(17px,5vw,22px);margin:11px 0 8px; } .stats-card .card-top { font-size:10px;gap:6px; } .stats-icon { width:31px;height:31px;flex-basis:31px; } .stats-card-accent { left:14px;right:14px; } }
 @media (prefers-reduced-motion:reduce) { .stats-card { transition:none; } }
+
+/* SMARTSPEND GLOBAL GLASSMORPHISM — shared visual language across every dashboard tab */
+:root {
+  --ss-glass-bg: linear-gradient(145deg, rgba(31,39,49,.78), rgba(17,22,28,.86));
+  --ss-glass-border: rgba(180,205,230,.13);
+  --ss-glass-highlight: rgba(255,255,255,.055);
+  --ss-glass-shadow: 0 18px 48px rgba(0,0,0,.22), inset 0 1px 0 var(--ss-glass-highlight);
+}
+:is(.sidebar,.topbar,.panel,.summary-card,.workspace-card,.dashboard-period-bar,.financial-row,.category-chip,.add-card,.account-card,.stats-card,.report-columns > div,.advanced-welcome,.advanced-stat-card,.advanced-detail-panel,.people-intro,.people-list-panel,.people-modal,.preferences-dialog,.modal,.workspace-loading,.chart-panel,.chart-card,.transaction-card,.budget-card,.goal-card,.receipt-card,.notification-card,.intelligence-card,.assistant-card,.draft-card) {
+  background: var(--ss-glass-bg);
+  border: 1px solid var(--ss-glass-border);
+  box-shadow: var(--ss-glass-shadow);
+  backdrop-filter: blur(18px) saturate(135%);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+}
+:is(.panel,.summary-card,.workspace-card,.account-card,.advanced-stat-card,.advanced-detail-panel,.people-intro,.people-list-panel,.chart-panel,.chart-card,.transaction-card,.budget-card,.goal-card,.receipt-card,.notification-card,.intelligence-card,.assistant-card,.draft-card) {
+  position: relative;
+  overflow: hidden;
+}
+:is(.panel,.summary-card,.workspace-card,.account-card,.advanced-stat-card,.advanced-detail-panel,.people-intro,.people-list-panel,.chart-panel,.chart-card,.transaction-card,.budget-card,.goal-card,.receipt-card,.notification-card,.intelligence-card,.assistant-card,.draft-card)::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.17), transparent);
+  pointer-events: none;
+}
+:is(.panel,.summary-card,.workspace-card,.account-card,.advanced-stat-card,.advanced-detail-panel,.people-list-panel) {
+  transition: border-color .24s ease, box-shadow .24s ease, transform .24s ease;
+}
+:is(.panel,.summary-card,.workspace-card,.account-card,.advanced-stat-card,.advanced-detail-panel,.people-list-panel):hover {
+  border-color: rgba(120,175,235,.24);
+  box-shadow: 0 22px 54px rgba(0,0,0,.27), inset 0 1px 0 rgba(255,255,255,.07);
+}
+:is(.sidebar,.topbar) { background-color: rgba(15,19,25,.82); }
+:is(.modal-backdrop,.preferences-overlay,.people-modal-backdrop) { backdrop-filter: blur(13px) saturate(120%); -webkit-backdrop-filter: blur(13px) saturate(120%); }
+:is(.modal,.preferences-dialog,.people-modal) { background-color: rgba(19,25,33,.94); }
+:is(.panel table,.workspace-card table,.people-list-panel table) { border-collapse: separate; border-spacing: 0; }
+:is(.panel thead,.workspace-card thead,.people-list-panel thead) { background: rgba(255,255,255,.035); }
+:is(.panel tbody tr,.workspace-card tbody tr,.people-list-panel tbody tr) { transition: background .18s ease; }
+:is(.panel tbody tr:hover,.workspace-card tbody tr:hover,.people-list-panel tbody tr:hover) { background: rgba(255,255,255,.035); }
+@media (max-width: 700px) {
+  :is(.panel,.summary-card,.workspace-card,.account-card,.advanced-stat-card,.advanced-detail-panel,.people-intro,.people-list-panel) { backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.panel,.summary-card,.workspace-card,.account-card,.advanced-stat-card,.advanced-detail-panel,.people-list-panel) { transition: none; }
+}
+
+/* Preserve menus, chart tooltips and expandable content inside glass panels. */
+.panel,.workspace-card,.people-list-panel,.advanced-detail-panel { overflow: visible; }
+
