@@ -317,6 +317,26 @@ button {
   padding: 20px 21px;
   min-height: 144px;
   box-shadow: 0 4px 18px #173e2a05;
+  transform: translateY(0);
+  transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+  will-change: transform;
+}
+.summary-card:hover {
+  transform: translateY(-5px);
+  border-color: #cfe2d8;
+  box-shadow: 0 14px 30px #173e2a12;
+}
+.summary-card:focus-within {
+  border-color: #2585ff;
+  box-shadow: 0 0 0 3px #2585ff1c, 0 10px 24px #173e2a0d;
+}
+@media (prefers-reduced-motion: reduce) {
+  .summary-card {
+    transition: none;
+  }
+  .summary-card:hover {
+    transform: none;
+  }
 }
 .balance-card {
   background: #174d3c;

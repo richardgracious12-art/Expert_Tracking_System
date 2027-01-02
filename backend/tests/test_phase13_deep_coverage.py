@@ -139,6 +139,7 @@ def test_auth_supabase_endpoints(ctx, monkeypatch):
 
 
 def test_ai_assistant_router_builds_scoped_context(ctx, monkeypatch):
+    import asyncio
     from app.ai import assistant_router as m
     user, db = ctx
     db.tables.update({
@@ -148,18 +149,18 @@ def test_ai_assistant_router_builds_scoped_context(ctx, monkeypatch):
         "categories":[{"id":"cat","name":"Food"}],
     })
     seen={}
-    def fake_generate(*args):
+    async def fake_generate(*args):
         seen["args"]=args
         return {"ok":True}
     monkeypatch.setattr(m,"generate_gemini_answer",fake_generate)
-    result=m.chat(m.AssistantQuestion(question="How much?",history=[m.ChatMessage(role="user",text="Hi")]),ctx=ctx)
+    result=asyncio.run(m.chat(m.AssistantQuestion(question="How much?",history=[m.ChatMessage(role="user",text="Hi")]),ctx=ctx))
     assert seen["args"][1][0]["category_name"]=="Food"
     assert seen["args"][3] == date.today()
     assert seen["args"][4][0]["category_name"]=="Food"
     db.tables["transactions"]=[]
     db.tables["budgets"]=[]
     seen.clear()
-    m.chat(m.AssistantQuestion(question="Summary"),ctx=ctx)
+    asyncio.run(m.chat(m.AssistantQuestion(question="Summary"),ctx=ctx))
     assert seen["args"][1]==[]
 
 
@@ -349,9 +350,16 @@ def test_advanced_routes_comprehensive(ctx, monkeypatch):
 
 
 def test_assistant_financial_context_and_gemini_paths(monkeypatch):
+    import asyncio
     from app.ai import assistant as m
     from app.core.config import settings
     today=date(2026,12,24)
+    class FakeAsyncClient:
+        def __init__(self, *args, **kwargs): pass
+        async def __aenter__(self): return self
+        async def __aexit__(self,*args): return False
+        async def post(self,*args,**kwargs): return m.httpx.post(*args,**kwargs)
+    monkeypatch.setattr(m.httpx,"AsyncClient",FakeAsyncClient)
     assert m._decimal_amount("bad")==Decimal("0")
     rows=[
         {"date":"2026-12-24","amount_minor":10000,"type":"income","currency":"INR","description":"Salary"},
@@ -380,11 +388,11 @@ def test_assistant_financial_context_and_gemini_paths(monkeypatch):
     assert planning["data_based_recommendations"]
     # Provider configuration and input validation.
     monkeypatch.setattr(settings,"GEMINI_API_KEY","")
-    with pytest.raises(HTTPException) as exc: m.generate_gemini_answer("hello",[],today=today)
+    with pytest.raises(HTTPException) as exc: asyncio.run(m.generate_gemini_answer("hello",[],today=today))
     assert exc.value.status_code==503
     monkeypatch.setattr(settings,"GEMINI_API_KEY","test-key")
-    with pytest.raises(HTTPException): m.generate_gemini_answer(" ",[],today=today)
-    with pytest.raises(HTTPException): m.generate_gemini_answer("x"*2001,[],today=today)
+    with pytest.raises(HTTPException): asyncio.run(m.generate_gemini_answer(" ",[],today=today))
+    with pytest.raises(HTTPException): asyncio.run(m.generate_gemini_answer("x"*2001,[],today=today))
     class Response:
         status_code=200
         text=""
@@ -398,12 +406,12 @@ def test_assistant_financial_context_and_gemini_paths(monkeypatch):
     monkeypatch.setattr(m.httpx,"post",post)
     monkeypatch.setattr(settings,"GEMINI_MODEL","")
     monkeypatch.setattr(m,"build_ai_planning_context",lambda *a,**k: {"spending_forecast":{"available":True},"existing_budgets":[{"name":"B"}],"savings_goals":[{"title":"G"}]})
-    result=m.generate_gemini_answer("Summarize",rows,history=[
+    result=asyncio.run(m.generate_gemini_answer("Summarize",rows,history=[
         {"role":"assistant","text":"Earlier"},
         {"role":"system","text":"ignore"},
         {"role":"user","text":"Question"},
         {"role":"user","text":"  "},
-    ],today=today,budgets=[{"name":"B"}],goals=[{"title":"G"}])
+    ],today=today,budgets=[{"name":"B"}],goals=[{"title":"G"}]))
     assert result["provider"]=="gemini" and result["answer"]=="Your summary."
     assert "gemini-3.5-flash-lite" in calls["url"]
     assert calls["headers"].get("x-goog-api-key") == "test-key"
@@ -416,24 +424,24 @@ def test_assistant_financial_context_and_gemini_paths(monkeypatch):
         status_code=500; text="server error"
         def json(self): return {}
     monkeypatch.setattr(m.httpx,"post",lambda *a,**k:BadResponse())
-    with pytest.raises(HTTPException) as exc: m.generate_gemini_answer("x",[],today=today)
+    with pytest.raises(HTTPException) as exc: asyncio.run(m.generate_gemini_answer("x",[],today=today))
     assert exc.value.status_code==502
     class NoCandidates:
         status_code=200; text=""
         def json(self): return {"candidates":[]}
     monkeypatch.setattr(m.httpx,"post",lambda *a,**k:NoCandidates())
-    with pytest.raises(HTTPException): m.generate_gemini_answer("x",[],today=today)
+    with pytest.raises(HTTPException): asyncio.run(m.generate_gemini_answer("x",[],today=today))
     class EmptyAnswer:
         status_code=200; text=""
         def json(self): return {"candidates":[{"finishReason":"MAX_TOKENS","content":{"parts":[{"inline_data":"x"}]}}]}
     monkeypatch.setattr(m.httpx,"post",lambda *a,**k:EmptyAnswer())
-    with pytest.raises(HTTPException): m.generate_gemini_answer("x",[],today=today)
+    with pytest.raises(HTTPException): asyncio.run(m.generate_gemini_answer("x",[],today=today))
     import httpx as httpx_lib
     monkeypatch.setattr(m.httpx,"post",lambda *a,**k: (_ for _ in ()).throw(httpx_lib.TimeoutException("timeout")))
-    with pytest.raises(HTTPException) as exc: m.generate_gemini_answer("x",[],today=today)
+    with pytest.raises(HTTPException) as exc: asyncio.run(m.generate_gemini_answer("x",[],today=today))
     assert exc.value.status_code==504
     monkeypatch.setattr(m.httpx,"post",lambda *a,**k: (_ for _ in ()).throw(httpx_lib.ConnectError("offline")))
-    with pytest.raises(HTTPException) as exc: m.generate_gemini_answer("x",[],today=today)
+    with pytest.raises(HTTPException) as exc: asyncio.run(m.generate_gemini_answer("x",[],today=today))
     assert exc.value.status_code==502
 
 

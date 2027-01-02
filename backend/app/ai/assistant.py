@@ -755,7 +755,7 @@ def build_ai_planning_context(
     }
 
 
-def generate_gemini_answer(
+async def generate_gemini_answer(
     question: str,
     rows: list[dict],
     history: list[dict] | None = None,
@@ -860,41 +860,20 @@ def generate_gemini_answer(
 
     try:
 
-        response = httpx.post(
-
-            url,
-
-            # Send the provider credential in a header, never in the URL/query
-            # string where reverse-proxy and request-line logs may retain it.
-            headers={"x-goog-api-key": settings.GEMINI_API_KEY},
-
-            json={
-
-                "systemInstruction": {
-
-                    "parts": [{
-
-                        "text": SYSTEM_INSTRUCTION
-
-                    }]
-
+        # Async provider I/O gives ASGI cancellation a chance to close the
+        # socket immediately when the client disconnects. The 20s deadline
+        # bounds stalled provider calls and releases the connection on exit.
+        timeout = httpx.Timeout(20.0, connect=5.0, read=20.0, write=10.0, pool=5.0)
+        async with httpx.AsyncClient(timeout=timeout) as client:
+            response = await client.post(
+                url,
+                headers={"x-goog-api-key": settings.GEMINI_API_KEY},
+                json={
+                    "systemInstruction": {"parts": [{"text": SYSTEM_INSTRUCTION}]},
+                    "contents": contents,
+                    "generationConfig": {"temperature": 0.1, "maxOutputTokens": 1000},
                 },
-
-                "contents": contents,
-
-                "generationConfig": {
-
-                    "temperature": 0.1,
-
-                    "maxOutputTokens": 1000,
-
-                },
-
-            },
-
-            timeout=45.0,
-
-        )
+            )
 
         if response.status_code >= 400:
 

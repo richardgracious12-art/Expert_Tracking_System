@@ -18,7 +18,7 @@ class AssistantQuestion(BaseModel):
 
 
 @router.post("/chat")
-def chat(data: AssistantQuestion, ctx=Depends(get_supabase_context)):
+async def chat(data: AssistantQuestion, ctx=Depends(get_supabase_context)):
     user, client = ctx
     today = Date.today()
     rows = client.select("transactions", {
@@ -56,7 +56,7 @@ def chat(data: AssistantQuestion, ctx=Depends(get_supabase_context)):
     for budget in budgets:
         budget["category_name"] = category_names.get(str(budget.get("category_id")), "All categories") if budget.get("category_id") else "All categories"
 
-    return generate_gemini_answer(
+    return await generate_gemini_answer(
         data.question,
         rows,
         [message.model_dump() for message in data.history],

@@ -136,7 +136,18 @@ function PersonalFinancialAssistant() {
       setMessages(current => [...current, {role:"assistant",text:result.answer}]);
       setSuggestions(result.suggestions || []);
     } catch (error) {
-      setMessages(current => [...current, {role:"assistant",text:error instanceof Error ? error.message : "I couldn't analyse your data right now. Please try again."}]);
+      const timedOut = error instanceof DOMException && (error.name === "TimeoutError" || error.name === "AbortError");
+      if (timedOut) {
+        // Keep the original prompt in the input so the user can retry without
+        // retyping after the request deadline aborts.
+        setQuestion(prompt);
+      }
+      setMessages(current => [...current, {
+        role: "assistant",
+        text: timedOut
+          ? "That took too long, so I stopped the request to free resources. Your question is ready below—press Ask to try again."
+          : error instanceof Error ? error.message : "I couldn't analyse your data right now. Please try again.",
+      }]);
     } finally { setBusy(false); }
   }
   return <section className="workspace-stack">

@@ -268,8 +268,12 @@ def test_gemini_answer_adds_budget_suggestion(monkeypatch):
         status_code=200
         text=""
         def json(self): return {"candidates":[{"content":{"parts":[{"text":"Here is your overview."}]}}]}
-    monkeypatch.setattr(assistant.httpx,"post",lambda *a,**k:Response())
-    result=assistant.generate_gemini_answer("Summarize",[])
+    class FakeAsyncClient:
+        async def __aenter__(self): return self
+        async def __aexit__(self,*args): return False
+        async def post(self,*args,**kwargs): return Response()
+    monkeypatch.setattr(assistant.httpx,"AsyncClient",lambda **kwargs:FakeAsyncClient())
+    result=asyncio.run(assistant.generate_gemini_answer("Summarize",[]))
     assert "Create a monthly budget plan from my spending history." in result["suggestions"]
 
 

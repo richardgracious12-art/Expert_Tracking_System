@@ -390,7 +390,7 @@ export const api = {
   deleteNotification: (id: string) => apiRequest<void>(`/notifications/${id}`, { method: "DELETE" }),
   financialForecast: (months = 3) => apiRequest<FinancialForecast>(`/ai/financial-intelligence/forecast?months=${months}`),
   unusualActivity: (days = 30) => apiRequest<AnomalyReport>(`/ai/financial-intelligence/anomalies?days=${days}`),
-  askAssistant: (question: string, history: Array<{ role: "user" | "assistant"; text: string }> = []) => apiRequest<{ answer: string; data_available: boolean; suggestions: string[]; disclaimer?: string; provider?: string }>("/ai/assistant/chat", { method: "POST", body: JSON.stringify({ question, history: history.slice(-10) }) }),
+  askAssistant: (question: string, history: Array<{ role: "user" | "assistant"; text: string }> = []) => apiRequest<{ answer: string; data_available: boolean; suggestions: string[]; disclaimer?: string; provider?: string }>("/ai/assistant/chat", { method: "POST", signal: AbortSignal.timeout(22_000), body: JSON.stringify({ question, history: history.slice(-10) }) }),
   phase6Report: (start: string, end: string) => apiRequest<Phase6Report>(`/phase6/reports/summary?start_date=${start}&end_date=${end}`),
   exportTransactions: async () => {
     const response = await fetch(`${API_BASE_URL}/phase6/transactions/export.csv`, { headers: getToken() ? { Authorization: `Bearer ${getToken()}` } : {} });
