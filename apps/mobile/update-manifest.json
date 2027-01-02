@@ -1,0 +1,12 @@
+{
+  "versionCode": 21,
+  "versionName": "1.2.0",
+  "title": "Person-to-person transfers and smoother tracking",
+  "description": "This update adds person-to-person transfer tracking from the Dashboard and People & Settlements, plus an in-app update checker for future releases.",
+  "releaseNotes": [
+    "Record a transfer to another person directly from Dashboard → Add Transaction.",
+    "View person-to-person transfers in People & Settlements without changing account balances or income and expense totals.",
+    "Check for future app updates from Preferences and review release notes before downloading."
+  ],
+  "apkUrl": "https://raw.githubusercontent.com/richardgracious12-art/Expert_Tracking_System/main/apps/website/public/downloads/smartspend-ai.apk"
+}

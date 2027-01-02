@@ -1,6 +1,7 @@
 import { ChangeEvent, useEffect, useState } from "react";
 import { Bell, Camera, Check, Palette, ShieldCheck, UserRound, X } from "lucide-react";
 import { apiRequest, supabase, User, uploadProfileAvatar } from "../api/client";
+import AppUpdateSection from "./AppUpdateSection";
 
 type AlertPrefs = Record<string, boolean>;
 type Props = { user: User; onClose: () => void; onProfileUpdated: (user: User) => void };
@@ -163,6 +164,7 @@ export default function PreferencesPanel({ user, onClose, onProfileUpdated }: Pr
           {alertsError && <div className="notice error" role="alert">{alertsError}</div>}
           <p className="advanced-footnote">Email delivery requires server-side email configuration. In-app alerts remain available inside SmartSpend.</p>
         </section>
+        <AppUpdateSection />
         <div className="preferences-privacy"><ShieldCheck size={18}/><span><b>Privacy note</b><small>Your profile photo is stored securely in your account’s Supabase Storage and syncs across your signed-in devices.</small></span></div>
         {message && <div className="preferences-success"><Check size={16}/>{message}</div>}{error && <div className="notice error">{error}</div>}
       </div>

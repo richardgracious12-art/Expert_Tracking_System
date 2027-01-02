@@ -2845,3 +2845,22 @@ body { background-color: #101112; }
 /* Preserve menus, chart tooltips and expandable content inside glass panels. */
 .panel,.workspace-card,.people-list-panel,.advanced-detail-panel { overflow: visible; }
 
+
+/* Android app update checker (rendered only inside the native APK). */
+.app-update-current{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border:1px solid rgba(255,255,255,.09);border-radius:12px;background:rgba(255,255,255,.035);color:var(--text-muted,#aab2bd);font-size:13px}
+.app-update-current strong{color:var(--text-primary,#f5f7fa);font-size:14px}
+.app-update-status{display:flex;align-items:center;gap:8px;margin:12px 0;color:var(--text-muted,#aab2bd);font-size:13px}
+.app-update-status.success{color:#54d6a0}
+.app-update-status.error{color:#ff8d83}
+.app-update-release{margin-top:14px;padding:16px;border:1px solid rgba(37,133,255,.28);border-radius:14px;background:linear-gradient(145deg,rgba(37,133,255,.10),rgba(32,217,147,.045))}
+.app-update-badge{color:#70b4ff;font-size:10px;font-weight:800;letter-spacing:.09em}
+.app-update-release h3{margin:9px 0 6px;color:var(--text-primary,#f5f7fa);font-size:16px}
+.app-update-release p,.app-update-release li{color:var(--text-muted,#b2bbc6);font-size:13px;line-height:1.55}
+.app-update-release ul{margin:10px 0;padding-left:19px}
+.app-update-install-note{margin:12px 0!important;font-size:12px!important}
+.app-update-release .primary-btn{display:inline-flex;align-items:center;gap:8px}
+.app-update-check{display:inline-flex;align-items:center;gap:8px;margin-top:12px}
+.app-update-footnote{display:block;margin-top:10px;color:var(--text-muted,#929daa);font-size:11px;line-height:1.5}
+.app-update-spin{animation:app-update-spin 1s linear infinite}
+@keyframes app-update-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.app-update-spin{animation:none}}
