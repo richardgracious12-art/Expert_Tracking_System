@@ -5,7 +5,7 @@ import { formatMoney } from "./shared/formatters";
 import { useFinancialData } from "./features/financial/useFinancialData";
 import { EmptyState as Empty } from "./shared/EmptyState";
 import { FormEvent, ReactNode, Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 
 const AdvancedFeatures = lazy(() => import("./features/AdvancedFeatures"));
 const PreferencesPanel = lazy(() => import("./features/PreferencesPanel"));
@@ -104,6 +104,7 @@ export function ProfileAvatar({ user, className }: { user: User; className: stri
 }
 
 function App() {
+  const reduceMotion = useReducedMotion();
   const [user, setUser] = useState<User | null>(null),
     [tab, setTab] = useState<Tab>("overview"),
     [visitedTabs, setVisitedTabs] = useState<Set<Tab>>(() => new Set<Tab>(["overview"])),
@@ -655,26 +656,26 @@ function App() {
                 </label>
               </div>
               <div className="summary-grid stats-grid">
-                <motion.div className="summary-card stats-card balance-card" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45 }} whileHover={{ y: -6, scale: 1.015 }}>
+                <motion.div className="summary-card stats-card balance-card" initial={reduceMotion ? false : { opacity: 0, y: 22, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: "spring", stiffness: 105, damping: 17, mass: 0.8 }} whileHover={reduceMotion ? undefined : { y: -8, scale: 1.025, transition: { type: "spring", stiffness: 320, damping: 20 } }} whileTap={reduceMotion ? undefined : { scale: 0.985 }}>
                   <div className="stats-card-glow" />
                   <div className="card-top"><span>Total balance</span><span className="stats-icon"><Wallet size={19} /></span></div>
                   <div className="big-number">{money(total)}</div>
                   <div className="card-foot"><span className="positive-dot" /> Across {accounts.length} active account{accounts.length === 1 ? "" : "s"}</div>
                   <div className="stats-card-decoration" />
                 </motion.div>
-                <motion.div className="summary-card stats-card income-stats" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.06 }} whileHover={{ y: -6, scale: 1.015 }}>
+                <motion.div className="summary-card stats-card income-stats" initial={reduceMotion ? false : { opacity: 0, y: 22, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: "spring", stiffness: 105, damping: 17, mass: 0.8, delay: 0.07 }} whileHover={reduceMotion ? undefined : { y: -8, scale: 1.025, transition: { type: "spring", stiffness: 320, damping: 20 } }} whileTap={reduceMotion ? undefined : { scale: 0.985 }}>
                   <div className="card-top"><span>Income · selected period</span><span className="stats-icon green"><ArrowDownLeft size={19} /></span></div>
                   <div className="big-number">{money(income)}</div>
                   <div className="card-foot">{periodTransactions.filter((t) => t.transaction_type === "income").length} income entries</div>
                   <div className="stats-card-accent" />
                 </motion.div>
-                <motion.div className="summary-card stats-card expense-stats" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.12 }} whileHover={{ y: -6, scale: 1.015 }}>
+                <motion.div className="summary-card stats-card expense-stats" initial={reduceMotion ? false : { opacity: 0, y: 22, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: "spring", stiffness: 105, damping: 17, mass: 0.8, delay: 0.14 }} whileHover={reduceMotion ? undefined : { y: -8, scale: 1.025, transition: { type: "spring", stiffness: 320, damping: 20 } }} whileTap={reduceMotion ? undefined : { scale: 0.985 }}>
                   <div className="card-top"><span>Expenses · selected period</span><span className="stats-icon orange"><ShoppingBag size={18} /></span></div>
                   <div className="big-number">{money(expense)}</div>
                   <div className="card-foot">{periodTransactions.filter((t) => t.transaction_type === "expense").length} expense entries</div>
                   <div className="stats-card-accent" />
                 </motion.div>
-                <motion.div className="summary-card stats-card cashflow-stats" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.18 }} whileHover={{ y: -6, scale: 1.015 }}>
+                <motion.div className="summary-card stats-card cashflow-stats" initial={reduceMotion ? false : { opacity: 0, y: 22, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: "spring", stiffness: 105, damping: 17, mass: 0.8, delay: 0.21 }} whileHover={reduceMotion ? undefined : { y: -8, scale: 1.025, transition: { type: "spring", stiffness: 320, damping: 20 } }} whileTap={reduceMotion ? undefined : { scale: 0.985 }}>
                   <div className="card-top"><span>Net cash flow</span><span className="stats-icon blue"><ArrowLeftRight size={19} /></span></div>
                   <div className={`big-number ${netCashFlow < 0 ? "negative-number" : ""}`}>{money(netCashFlow)}</div>
                   <div className="card-foot">{netCashFlow >= 0 ? "Income is ahead of spending" : "Spending is above income"}</div>
