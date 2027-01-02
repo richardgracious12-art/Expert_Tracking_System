@@ -322,7 +322,7 @@ function App() {
   if (loading)
     return (
       <div className="loading-screen">
-        <div className="brand-mark"><img className="brand-logo-image" src="/smartspend-favicon.png" alt="SmartSpend AI" /></div>
+        <div className="brand-mark"><img className="brand-logo-image" src="/smartspend-favicon.png" srcSet="/smartspend-logo-64.webp 64w, /smartspend-logo-128.webp 128w, /smartspend-logo-256.webp 256w, /smartspend-logo-512.webp 512w" sizes="64px" width="512" height="512" decoding="async" loading="eager" ref={(element) => { if (element) element.setAttribute("fetchpriority", "high"); }} alt="SmartSpend AI" /></div>
         <span>Preparing your finances…</span>
       </div>
     );
@@ -331,7 +331,7 @@ function App() {
       <div className="auth-shell">
         <div className="auth-visual">
           <div className="brand">
-            <span className="brand-mark"><img className="brand-logo-image" src="/smartspend-favicon.png" alt="" /></span>{" "}
+            <span className="brand-mark"><img className="brand-logo-image" src="/smartspend-favicon.png" srcSet="/smartspend-logo-64.webp 64w, /smartspend-logo-128.webp 128w, /smartspend-logo-256.webp 256w, /smartspend-logo-512.webp 512w" sizes="64px" width="512" height="512" decoding="async" alt="" /></span>{" "}
             smartspend<span className="brand-ai">AI</span>
           </div>
           <div className="auth-copy">
@@ -365,7 +365,7 @@ function App() {
         <div className="auth-form-wrap">
           <form className="auth-form" onSubmit={auth}>
             <div className="mobile-brand">
-              <span className="brand-mark"><img className="brand-logo-image" src="/smartspend-favicon.png" alt="" /></span>{" "}
+              <span className="brand-mark"><img className="brand-logo-image" src="/smartspend-favicon.png" srcSet="/smartspend-logo-64.webp 64w, /smartspend-logo-128.webp 128w, /smartspend-logo-256.webp 256w, /smartspend-logo-512.webp 512w" sizes="64px" width="512" height="512" decoding="async" alt="" /></span>{" "}
               smartspend<span className="brand-ai">AI</span>
             </div>
             <span className="eyebrow">
@@ -508,7 +508,7 @@ function App() {
     <div className="app-shell">
       <aside className={`sidebar ${mobileNav ? "open" : ""}`}>
         <div className="brand">
-          <span className="brand-mark"><img className="brand-logo-image" src="/smartspend-favicon.png" alt="" /></span>{" "}
+          <span className="brand-mark"><img className="brand-logo-image" src="/smartspend-favicon.png" srcSet="/smartspend-logo-64.webp 64w, /smartspend-logo-128.webp 128w, /smartspend-logo-256.webp 256w, /smartspend-logo-512.webp 512w" sizes="64px" width="512" height="512" decoding="async" alt="" /></span>{" "}
           smartspend<span className="brand-ai">AI</span>
         </div>
         <div className="workspace-label">WORKSPACE</div>
