@@ -23,7 +23,7 @@ def test_build_query_params_maps_sort_and_filters():
         sort_direction="asc",
     )
     assert params == {
-        "order": "amount_minor.asc",
+        "order": "amount_minor.asc,date.desc,created_at.desc,id.desc",
         "type": "eq.expense",
         "account_id": "eq.acct-1",
         "category_id": "eq.food",

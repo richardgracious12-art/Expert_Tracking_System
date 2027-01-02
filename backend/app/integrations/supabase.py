@@ -80,6 +80,42 @@ class SupabaseREST:
     def select(self, table: str, params: dict):
         return self.request("GET", table, params=params)
 
+    def select_page(self, table: str, params: dict, *, offset: int, limit: int) -> tuple[list, int]:
+        """Fetch one RLS-scoped PostgREST page and its exact total count."""
+        headers = dict(self.headers)
+        headers["Prefer"] = "count=exact"
+        headers["Range-Unit"] = "items"
+        headers["Range"] = f"{offset}-{offset + limit - 1}"
+        try:
+            response = httpx.request(
+                "GET",
+                f"{self.base}/{table}",
+                headers=headers,
+                params=params,
+                timeout=15,
+            )
+        except httpx.HTTPError as exc:
+            raise HTTPException(502, "Supabase Data API is unavailable") from exc
+        if response.status_code >= 400:
+            try:
+                body = response.json()
+                detail = body.get("message") or body.get("details") or body.get("hint") or "Supabase request failed"
+            except ValueError:
+                detail = "Supabase request failed"
+            status = 404 if response.status_code == 406 else response.status_code
+            raise HTTPException(status, detail)
+        try:
+            rows = response.json() if response.content else []
+        except ValueError:
+            rows = []
+        content_range = response.headers.get("content-range", "")
+        total_text = content_range.rsplit("/", 1)[-1] if "/" in content_range else ""
+        try:
+            total = int(total_text)
+        except (TypeError, ValueError):
+            raise HTTPException(502, "Supabase did not return the exact transaction count")
+        return rows, total
+
     def insert(self, table: str, values: dict | list[dict]):
         return self.request("POST", table, json=values, prefer="return=representation")
 

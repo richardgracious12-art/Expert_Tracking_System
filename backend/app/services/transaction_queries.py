@@ -22,7 +22,15 @@ def build_transaction_query_params(
 ) -> dict[str, str]:
     """Build the persistence-neutral filter dictionary expected by SupabaseREST."""
     order_field = "amount_minor" if sort_by == "amount" else ("date" if sort_by == "category" else sort_by)
-    params = {"order": f"{order_field}.{sort_direction}"}
+    if sort_by == "date":
+        order = f"date.{sort_direction},created_at.{sort_direction},id.{sort_direction}"
+    elif sort_by == "amount":
+        order = f"amount_minor.{sort_direction},date.desc,created_at.desc,id.desc"
+    elif sort_by == "created_at":
+        order = f"created_at.{sort_direction},id.{sort_direction}"
+    else:
+        order = f"{order_field}.{sort_direction}"
+    params = {"order": order}
     if transaction_type:
         params["type"] = f"eq.{transaction_type}"
     if account_id:

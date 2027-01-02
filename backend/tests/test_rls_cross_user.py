@@ -49,9 +49,9 @@ _TRANSACTIONS = {
 }
 
 
-def _resp(status: int, body):
+def _resp(status: int, body, headers=None):
     content = json.dumps(body).encode()
-    return SimpleNamespace(status_code=status, content=content, json=lambda: body)
+    return SimpleNamespace(status_code=status, content=content, headers=headers or {}, json=lambda: body)
 
 
 def _make_fakes(caller_user_id: str):
@@ -97,6 +97,13 @@ def _make_fakes(caller_user_id: str):
                 if params and params.get("id", "").startswith("eq."):
                     rid = params["id"][3:]
                     rows = [r for r in rows if r["id"] == rid]
+                range_header = (headers or {}).get("Range")
+                if range_header:
+                    total = len(rows)
+                    start, end = (int(part) for part in range_header.split("-", 1))
+                    rows = rows[start:end + 1]
+                    content_range = f"{start}-{start + len(rows) - 1}/{total}" if rows else f"*/{total}"
+                    return _resp(206 if rows and start + len(rows) < total else 200, rows, {"content-range": content_range})
                 return _resp(200, rows)
             if method == "PATCH":
                 rid = (params or {}).get("id", "").removeprefix("eq.")
@@ -223,3 +230,13 @@ def test_rls_user_a_can_read_own_transaction(client_a):
     r = client_a.get(f"/transactions/{TX_A_ID}", headers=HDR_A)
     assert r.status_code == 200
     assert r.json()["id"] == TX_A_ID
+
+
+def test_rls_user_a_can_list_own_transaction_with_database_pagination(client_a):
+    r = client_a.get("/transactions/?page=1&per_page=1", headers=HDR_A)
+    assert r.status_code == 200
+    payload = r.json()
+    assert payload["total_count"] == 1
+    assert payload["page"] == 1
+    assert payload["per_page"] == 1
+    assert [row["id"] for row in payload["transactions"]] == [TX_A_ID]

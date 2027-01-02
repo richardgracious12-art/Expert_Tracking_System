@@ -154,24 +154,60 @@ def list_transactions(page: int = Query(1, ge=1), per_page: int = Query(20, ge=1
         sort_by=sort_by,
         sort_direction=sort_direction,
     )
-    rows = _transactions(client, user.id, params)
-    cat_names = {}
-    if sort_by == "category":
-        cat_ids = list({r.get("category_id") for r in rows if r.get("category_id")})
-        cat_rows = client.select("categories", {"select": "id,name", "id": f"in.({','.join(cat_ids)})"}) if cat_ids else []
-        cat_names = {c["id"]: c["name"].lower() for c in cat_rows}
-    # The service exposes a linked debit/credit pair as one logical transfer.
-    page_rows, total_count = shape_transaction_page(
-        rows,
-        page=page,
-        per_page=per_page,
-        sort_by=sort_by,
-        sort_direction=sort_direction,
-        category_names=cat_names,
-        min_amount=min_amount,
-        max_amount=max_amount,
-        to_minor=money_to_minor,
-    )
+    # Category-name ordering needs a category lookup and remains on the legacy
+    # shaping path. All other sorts can be filtered, counted and paged in
+    # PostgREST before rows cross the network boundary.
+    database_page = sort_by != "category" and hasattr(client, "select_page")
+    if database_page:
+        params["not.and"] = "(type.eq.transfer,description.like.Transfer from *)"
+        if min_amount is not None:
+            params["amount_minor"] = f"gte.{money_to_minor(min_amount)}"
+        if max_amount is not None:
+            params["amount_minor"] = f"lte.{money_to_minor(max_amount)}"
+        if min_amount is not None and max_amount is not None:
+            existing_and = params.get("and", "")
+            combined_filters = [existing_and[1:-1]] if existing_and else []
+            combined_filters.extend((
+                f"amount_minor.gte.{money_to_minor(min_amount)}",
+                f"amount_minor.lte.{money_to_minor(max_amount)}",
+            ))
+            params["and"] = f"({','.join(combined_filters)})"
+            params.pop("amount_minor", None)
+        rows, database_total = client.select_page(
+            "transactions",
+            {"select": "*", "user_id": f"eq.{user.id}", **params},
+            offset=(page - 1) * per_page,
+            limit=per_page,
+        )
+        cat_names = {}
+        page_rows, _ = shape_transaction_page(
+            rows,
+            page=1,
+            per_page=per_page,
+            sort_by=sort_by,
+            sort_direction=sort_direction,
+            to_minor=money_to_minor,
+        )
+        total_count = database_total
+    else:
+        rows = _transactions(client, user.id, params)
+        cat_names = {}
+        if sort_by == "category":
+            cat_ids = list({r.get("category_id") for r in rows if r.get("category_id")})
+            cat_rows = client.select("categories", {"select": "id,name", "id": f"in.({','.join(cat_ids)})"}) if cat_ids else []
+            cat_names = {c["id"]: c["name"].lower() for c in cat_rows}
+        # The service exposes a linked debit/credit pair as one logical transfer.
+        page_rows, total_count = shape_transaction_page(
+            rows,
+            page=page,
+            per_page=per_page,
+            sort_by=sort_by,
+            sort_direction=sort_direction,
+            category_names=cat_names,
+            min_amount=min_amount,
+            max_amount=max_amount,
+            to_minor=money_to_minor,
+        )
     pair_ids = [r.get("transfer_pair_id") for r in page_rows if r["type"] == "transfer" and r.get("transfer_pair_id")]
     pairs = client.select("transactions", {"select": "id,account_id", "id": f"in.({','.join(pair_ids)})", "user_id": f"eq.{user.id}"}) if pair_ids else []
     pair_map = {r["id"]: r for r in pairs}
