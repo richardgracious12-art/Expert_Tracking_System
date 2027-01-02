@@ -2774,3 +2774,23 @@ body { background-color: #101112; }
 #root { min-height: 100vh; min-height: 100dvh; }
 .app-shell { min-height: 100vh; min-height: 100dvh; background-color: #101112; }
 .main-area { background-color: #101112; }
+
+/* Animated glass statistics cards for the overview dashboard */
+.stats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.stats-card { isolation:isolate; min-height:158px; padding:21px; border:1px solid rgba(145,177,207,.15); border-radius:18px; background:linear-gradient(145deg,rgba(31,39,49,.96),rgba(20,24,29,.98)); box-shadow:0 14px 38px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.045); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); will-change:transform; }
+.stats-card .card-top { color:#aab8c9; font-size:11px; font-weight:600; }
+.stats-card .big-number { color:#f4f8ff; font-size:clamp(19px,1.7vw,25px); overflow-wrap:anywhere; }
+.stats-card .card-foot { color:#9aa9bc; font-size:10px; }
+.stats-card.balance-card { background:linear-gradient(135deg,rgba(25,62,67,.98),rgba(20,34,43,.98) 78%); border-color:rgba(32,217,147,.2); }
+.stats-icon { width:37px;height:37px;flex:0 0 37px;display:grid;place-items:center;border-radius:12px;color:#8fc5ff;background:linear-gradient(145deg,rgba(37,133,255,.2),rgba(37,133,255,.07));border:1px solid rgba(102,171,255,.17); }
+.stats-icon.green { color:#20d993;background:rgba(32,217,147,.11);border-color:rgba(32,217,147,.17); }
+.stats-icon.orange { color:#ffb477;background:rgba(255,151,80,.11);border-color:rgba(255,151,80,.17); }
+.stats-icon.blue { color:#8fc5ff; }
+.stats-card-accent { position:absolute;left:21px;right:21px;bottom:0;height:2px;border-radius:2px;background:linear-gradient(90deg,rgba(32,217,147,.65),transparent 75%);opacity:.7; }
+.expense-stats .stats-card-accent { background:linear-gradient(90deg,rgba(255,151,80,.7),transparent 75%); }
+.cashflow-stats .stats-card-accent { background:linear-gradient(90deg,rgba(37,133,255,.7),transparent 75%); }
+.stats-card-glow { position:absolute;z-index:-1;width:180px;height:180px;right:-90px;top:-105px;border-radius:50%;background:rgba(32,217,147,.13);filter:blur(22px);pointer-events:none; }
+.stats-card-decoration { position:absolute;width:125px;height:125px;right:-42px;bottom:-82px;border:1px solid rgba(255,255,255,.08);border-radius:50%;box-shadow:0 0 0 17px rgba(255,255,255,.025),0 0 0 36px rgba(255,255,255,.018);pointer-events:none; }
+@media (max-width:1100px) { .stats-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:520px) { .stats-grid { grid-template-columns:repeat(2,minmax(0,1fr));gap:10px; } .stats-card { min-height:132px;padding:14px;border-radius:15px; } .stats-card .big-number { font-size:clamp(17px,5vw,22px);margin:11px 0 8px; } .stats-card .card-top { font-size:10px;gap:6px; } .stats-icon { width:31px;height:31px;flex-basis:31px; } .stats-card-accent { left:14px;right:14px; } }
+@media (prefers-reduced-motion:reduce) { .stats-card { transition:none; } }
