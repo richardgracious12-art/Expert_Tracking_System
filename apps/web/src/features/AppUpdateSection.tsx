@@ -56,7 +56,7 @@ export default function AppUpdateSection() {
       setCurrentVersion(appInfo.version);
       setCurrentBuild(Number.isFinite(build) ? build : 0);
 
-      const response = await fetch(`${MANIFEST_URL}?check=${Date.now()}`, {
+      const response = await fetch(`${MANIFEST_URL}&check=${Date.now()}`, {
         cache: "no-store",
         headers: { Accept: "application/json" },
       });
