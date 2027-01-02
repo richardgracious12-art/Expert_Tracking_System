@@ -28,6 +28,7 @@ const FinancialWorkspace = lazy(() =>
     default: module.FinancialWorkspace,
   })),
 );
+const DraftsWorkspace = lazy(() => import("./features/DraftsWorkspace"));
 const PeopleSettlementsWorkspace = lazy(() =>
   import("./features/people/PeopleSettlementsWorkspace").then((module) => ({
     default: module.PeopleSettlementsWorkspace,
@@ -37,6 +38,7 @@ import {
   ArrowDownLeft,
   ArrowLeftRight,
   ArrowUpRight,
+  Archive,
   Bell,
   CircleHelp,
   CreditCard,
@@ -73,7 +75,7 @@ import {
   User,
 } from "./api/client";
 
-type Tab = "overview" | "transactions" | "accounts" | "categories" | "budgets" | "goals" | "recurring" | "receipts" | "notifications" | "people" | "reports" | "intelligence" | "assistant" | "advanced";
+type Tab = "overview" | "transactions" | "drafts" | "accounts" | "categories" | "budgets" | "goals" | "recurring" | "receipts" | "notifications" | "people" | "reports" | "intelligence" | "assistant" | "advanced";
 const money = formatMoney;
 
 export function ProfileAvatar({ user, className }: { user: User; className: string }) {
@@ -491,6 +493,7 @@ function App() {
   const nav = [
     ["overview", "Overview", LayoutDashboard],
     ["transactions", "Transactions", ArrowLeftRight],
+    ["drafts", "Saved drafts", Archive],
     ["accounts", "Accounts", Wallet],
     ["categories", "Categories", Tags],
     ["budgets", "Budgets", CreditCard],
@@ -625,6 +628,7 @@ function App() {
           {(visitedTabs.has("assistant") || tab === "assistant") && <div hidden={tab !== "assistant"}><Suspense fallback={<div className="workspace-loading">Loading assistant…</div>}><PersonalFinancialAssistant /></Suspense></div>}
           {(visitedTabs.has("advanced") || tab === "advanced") && <div hidden={tab !== "advanced"}><Suspense fallback={<div className="workspace-loading">Loading advanced tools…</div>}><AdvancedFeatures /></Suspense></div>}
           {(visitedTabs.has("people") || tab === "people") && <div hidden={tab !== "people"}><Suspense fallback={<div className="workspace-loading">Loading people & settlements…</div>}><PeopleSettlementsWorkspace /></Suspense></div>}
+          {(visitedTabs.has("drafts") || tab === "drafts") && <div hidden={tab !== "drafts"}><Suspense fallback={<div className="workspace-loading">Loading saved drafts.</div>}><DraftsWorkspace /></Suspense></div>}
           {(["budgets", "goals", "recurring", "receipts", "notifications"] as const).map((module) =>
             (visitedTabs.has(module) || tab === module) && (
               <div key={module} hidden={tab !== module}>

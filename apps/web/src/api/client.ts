@@ -213,6 +213,7 @@ export interface Category {
   icon?: string | null;
   color?: string | null;
 }
+export interface TransactionDraft { id: string; user_id: string; title: string; draft_type: "expense" | "income" | "transfer"; data: Record<string, unknown>; created_at: string; updated_at: string; }
 export interface Transaction {
   id: string;
   description: string;
@@ -354,6 +355,10 @@ export const api = {
   updateCategory: (id: string, data: Partial<Category>) => apiRequest<Category>(`/categories/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
   archiveCategory: (id: string) => apiRequest<void>(`/categories/${id}`, { method: "DELETE" }),
   transactions: (query = "") => apiRequest<{ transactions: Transaction[]; total_count: number }>(`/transactions/${query}`),
+  drafts: () => apiRequest<TransactionDraft[]>("/drafts/"),
+  createDraft: (data: { title: string; draft_type: TransactionDraft["draft_type"]; data: Record<string, unknown> }) => apiRequest<TransactionDraft>("/drafts/", { method: "POST", body: JSON.stringify(data) }),
+  updateDraft: (id: string, data: Partial<Pick<TransactionDraft, "title" | "draft_type" | "data">>) => apiRequest<TransactionDraft>(`/drafts/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
+  deleteDraft: (id: string) => apiRequest<void>(`/drafts/${id}`, { method: "DELETE" }),
   predictCategory: (data: { description: string; merchant?: string | null; transaction_type: "income" | "expense" }) => apiRequest<{ category_id: string; category_name: string; confidence: number; alternatives: { category_id: string; category_name: string; confidence: number }[]; model_version: string; training_samples: number }>("/ai/categorization/predict", { method: "POST", body: JSON.stringify(data) }),
   submitCategoryFeedback: (data: { description: string; merchant?: string | null; transaction_type: "income" | "expense"; predicted_category_id?: string | null; corrected_category_id: string; amount?: number }) => apiRequest<{ id: string; message: string }>("/ai/categorization/feedback", { method: "POST", body: JSON.stringify(data) }),
   createTransaction: (data: Partial<Transaction>) => apiRequest<Transaction>("/transactions/", { method: "POST", body: JSON.stringify(data) }),

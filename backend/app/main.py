@@ -24,6 +24,7 @@ from app.ai.assistant_router import router as assistant_router
 from app.phase11 import router as phase11_router
 from app.advanced.router import router as phase12_router
 from app.people_settlements.router import router as people_settlements_router
+from app.drafts.router import router as drafts_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -106,7 +107,7 @@ app.add_middleware(
     allow_methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Authorization", "Content-Type", "Accept", "X-Requested-With"],
 )
-for router in [register_router,login_router,session_router,reset_router,oauth_router,profile_router,accounts_router,categories_router,transactions_router,reports_router,financial_modules_router,phase6_router,ai_router,financial_ai_router,assistant_router,phase11_router,phase12_router,people_settlements_router]:app.include_router(router)
+for router in [register_router,login_router,session_router,reset_router,oauth_router,profile_router,accounts_router,categories_router,transactions_router,reports_router,financial_modules_router,phase6_router,ai_router,financial_ai_router,assistant_router,phase11_router,phase12_router,people_settlements_router,drafts_router]:app.include_router(router)
 @app.get("/health", tags=["operations"])
 def health():
     """Liveness probe: confirms the API process is responding."""
