@@ -864,7 +864,9 @@ def generate_gemini_answer(
 
             url,
 
-            params={"key": settings.GEMINI_API_KEY},
+            # Send the provider credential in a header, never in the URL/query
+            # string where reverse-proxy and request-line logs may retain it.
+            headers={"x-goog-api-key": settings.GEMINI_API_KEY},
 
             json={
 

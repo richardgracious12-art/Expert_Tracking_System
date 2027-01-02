@@ -392,6 +392,8 @@ def test_assistant_financial_context_and_gemini_paths(monkeypatch):
     calls={}
     def post(url,**kwargs):
         calls["url"]=url; calls["payload"]=kwargs["json"]
+        calls["headers"]=kwargs.get("headers", {})
+        calls["params"]=kwargs.get("params")
         return Response()
     monkeypatch.setattr(m.httpx,"post",post)
     monkeypatch.setattr(settings,"GEMINI_MODEL","")
@@ -404,6 +406,9 @@ def test_assistant_financial_context_and_gemini_paths(monkeypatch):
     ],today=today,budgets=[{"name":"B"}],goals=[{"title":"G"}])
     assert result["provider"]=="gemini" and result["answer"]=="Your summary."
     assert "gemini-3.5-flash-lite" in calls["url"]
+    assert calls["headers"].get("x-goog-api-key") == "test-key"
+    assert calls["params"] is None
+    assert "test-key" not in calls["url"]
     assert calls["payload"]["contents"][0]["role"]=="model"
     assert result["data_available"] is True
     # Non-2xx, no candidate and empty candidate payloads.
