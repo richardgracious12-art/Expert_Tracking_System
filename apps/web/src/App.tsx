@@ -60,7 +60,6 @@ import {
   ReceiptText,
   Users,
   ShoppingBag,
-  DollarSign,
 } from "lucide-react";
 import {
   api,
