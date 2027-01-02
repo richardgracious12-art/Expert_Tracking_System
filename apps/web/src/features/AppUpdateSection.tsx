@@ -16,7 +16,7 @@ type UpdateManifest = {
 type CheckState = "checking" | "available" | "current" | "error" | "idle";
 
 const MANIFEST_URL =
-  "https://raw.githubusercontent.com/richardgracious12-art/Expert_Tracking_System/main/apps/mobile/update-manifest.json";
+  "https://api.github.com/repos/richardgracious12-art/Expert_Tracking_System/contents/apps/mobile/update-manifest.json?ref=main";
 
 function isValidManifest(value: unknown): value is UpdateManifest {
   if (!value || typeof value !== "object") return false;
@@ -61,7 +61,13 @@ export default function AppUpdateSection() {
         headers: { Accept: "application/json" },
       });
       if (!response.ok) throw new Error(`Update server returned ${response.status}.`);
-      const candidate: unknown = await response.json();
+      const file = await response.json() as { content?: string; encoding?: string };
+      if (file.encoding !== "base64" || typeof file.content !== "string") {
+        throw new Error("The update information could not be decoded.");
+      }
+      const binary = atob(file.content.replace(/\s/g, ""));
+      const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+      const candidate: unknown = JSON.parse(new TextDecoder().decode(bytes));
       if (!isValidManifest(candidate)) throw new Error("The update information is invalid.");
 
       setManifest(candidate);
