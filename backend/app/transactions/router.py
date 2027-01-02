@@ -1,4 +1,6 @@
 from datetime import date as Date
+import base64
+import json
 from decimal import Decimal
 from uuid import uuid4
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -48,6 +50,24 @@ def _account(client, user_id, account_id):
 
 def _out(row, pair=None):
     return serialize_transaction(row, pair)
+
+
+def _encode_transaction_cursor(row):
+    """Opaque keyset cursor; ID is the unique final ordering tie-breaker."""
+    payload = {"date": row["date"], "created_at": row["created_at"], "id": row["id"]}
+    raw = json.dumps(payload, separators=(",", ":")).encode("utf-8")
+    return base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
+
+
+def _decode_transaction_cursor(cursor):
+    try:
+        padded = cursor + "=" * (-len(cursor) % 4)
+        value = json.loads(base64.urlsafe_b64decode(padded).decode("utf-8"))
+        if not all(isinstance(value.get(key), str) and value[key] for key in ("date", "created_at", "id")):
+            raise ValueError
+        return value
+    except Exception as exc:
+        raise HTTPException(422, "Invalid transaction cursor") from exc
 
 def _transactions(client, user_id, params=None):
     query = {"select": "*", "user_id": f"eq.{user_id}", "order": "date.desc,created_at.desc"}
@@ -140,7 +160,7 @@ def create_transaction(data: TransactionIn, ctx=Depends(get_supabase_context)):
     return _out(rows[0])
 
 @router.get("/")
-def list_transactions(page: int = Query(1, ge=1), per_page: int = Query(20, ge=1, le=100), transaction_type: str | None = None, account_id: str | None = None, category_id: str | None = None, search: str | None = None, start_date: Date | None = None, end_date: Date | None = None, min_amount: Decimal | None = Query(None, ge=0), max_amount: Decimal | None = Query(None, ge=0), sort_by: str = Query("date", pattern="^(date|amount|created_at|category)$"), sort_direction: str = Query("desc", pattern="^(asc|desc)$"), ctx=Depends(get_supabase_context)):
+def list_transactions(page: int = Query(1, ge=1), per_page: int = Query(20, ge=1, le=100), transaction_type: str | None = None, account_id: str | None = None, category_id: str | None = None, search: str | None = None, start_date: Date | None = None, end_date: Date | None = None, min_amount: Decimal | None = Query(None, ge=0), max_amount: Decimal | None = Query(None, ge=0), sort_by: str = Query("date", pattern="^(date|amount|created_at|category)$"), sort_direction: str = Query("desc", pattern="^(asc|desc)$"), cursor: str | None = None, ctx=Depends(get_supabase_context)):
     user, client = ctx
     if start_date and end_date and start_date > end_date:
         raise HTTPException(422, "start_date must be on or before end_date")
@@ -158,6 +178,8 @@ def list_transactions(page: int = Query(1, ge=1), per_page: int = Query(20, ge=1
     # shaping path. All other sorts can be filtered, counted and paged in
     # PostgREST before rows cross the network boundary.
     database_page = sort_by != "category" and hasattr(client, "select_page")
+    if cursor and sort_by != "date":
+        raise HTTPException(422, "Cursor pagination currently requires sort_by=date")
     if database_page:
         params["not.and"] = "(type.eq.transfer,description.like.Transfer from *)"
         if min_amount is not None:
@@ -173,11 +195,22 @@ def list_transactions(page: int = Query(1, ge=1), per_page: int = Query(20, ge=1
             ))
             params["and"] = f"({','.join(combined_filters)})"
             params.pop("amount_minor", None)
+        query_params = {"select": "*", "user_id": f"eq.{user.id}", **params}
+        if cursor:
+            key = _decode_transaction_cursor(cursor)
+            op = "lt" if sort_direction == "desc" else "gt"
+            cursor_filter = (
+                f"(or(date.{op}.{key['date']},"
+                f"and(date.eq.{key['date']},created_at.{op}.{key['created_at']}),"
+                f"and(date.eq.{key['date']},created_at.eq.{key['created_at']},id.{op}.{key['id']})))"
+            )
+            existing_and = query_params.get("and")
+            query_params["and"] = f"({existing_and[1:-1]},{cursor_filter[1:-1]})" if existing_and else cursor_filter
         rows, database_total = client.select_page(
             "transactions",
-            {"select": "*", "user_id": f"eq.{user.id}", **params},
-            offset=(page - 1) * per_page,
-            limit=per_page,
+            query_params,
+            offset=0 if cursor else (page - 1) * per_page,
+            limit=per_page + 1 if sort_by == "date" else per_page,
         )
         cat_names = {}
         page_rows, _ = shape_transaction_page(
@@ -189,6 +222,9 @@ def list_transactions(page: int = Query(1, ge=1), per_page: int = Query(20, ge=1
             to_minor=money_to_minor,
         )
         total_count = database_total
+        has_more = len(rows) > per_page if sort_by == "date" else False
+        if has_more:
+            rows = rows[:per_page]
     else:
         rows = _transactions(client, user.id, params)
         cat_names = {}
@@ -211,7 +247,8 @@ def list_transactions(page: int = Query(1, ge=1), per_page: int = Query(20, ge=1
     pair_ids = [r.get("transfer_pair_id") for r in page_rows if r["type"] == "transfer" and r.get("transfer_pair_id")]
     pairs = client.select("transactions", {"select": "id,account_id", "id": f"in.({','.join(pair_ids)})", "user_id": f"eq.{user.id}"}) if pair_ids else []
     pair_map = {r["id"]: r for r in pairs}
-    return {"transactions": [_out(r, pair_map.get(r.get("transfer_pair_id"))) for r in page_rows], "total_count": total_count, "page": page, "per_page": per_page}
+    next_cursor = _encode_transaction_cursor(page_rows[-1]) if database_page and sort_by == "date" and has_more and page_rows else None
+    return {"transactions": [_out(r, pair_map.get(r.get("transfer_pair_id"))) for r in page_rows], "total_count": total_count, "page": page, "per_page": per_page, "next_cursor": next_cursor}
 
 @router.get("/balances")
 def balances(ctx=Depends(get_supabase_context)):
