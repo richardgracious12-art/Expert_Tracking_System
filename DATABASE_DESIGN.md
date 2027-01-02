@@ -74,7 +74,6 @@ CREATE TABLE profiles (
         "goal_milestones": true,
         "anomaly_alerts": true,
         "email_enabled": false,
-        "push_enabled": false
     }'::jsonb,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()

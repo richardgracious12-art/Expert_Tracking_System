@@ -213,7 +213,7 @@ SmartSpend AI consists of a web dashboard (React/TypeScript), mobile app (React 
 | FR-MOB-07 | Camera/receipt upload entry point | Medium | 7 |
 | FR-MOB-08 | Android permissions, network failure, small screens testing | High | 7 |
 | FR-MOB-09 | Shared web/mobile data (same backend) | Critical | 7 |
-| FR-MOB-10 | Push notifications (later) | Low | 12 |
+| FR-MOB-10 | Push notifications (removed by product decision 2027-01-02) | Low | Removed from current scope |
 | FR-MOB-11 | Optional speech-to-text expense draft | Low | 11 |
 | FR-MOB-12 | Offline drafts (later enhancement) | Low | 12 |
 

@@ -51,7 +51,7 @@ export async function uploadProfileAvatar(file: File): Promise<string> {
   const extension = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : file.type === "image/gif" ? "gif" : "jpg";
   const path = `${authData.user.id}/avatar.${extension}`;
   const { error } = await supabase.storage.from("avatars").upload(path, file, {
-    upsert: true, contentType: file.type, cacheControl: "3600",
+    upsert: true, contentType: file.type, cacheControl: "0",
   });
   if (error) throw new Error(`Profile photo upload failed: ${error.message}`);
   const { data } = supabase.storage.from("avatars").getPublicUrl(path);
@@ -317,6 +317,12 @@ export type AnomalyReport = { available: boolean; reason?: string; anomalies: Ar
 export const api = {
   health: () => apiRequest<{ status: string; version: string }>("/health"),
   me: () => apiRequest<User>("/auth/me"),
+  profile: () => apiRequest<{ user_id: string; email: string; full_name: string | null; avatar_url: string | null }>("/user/profile"),
+  updateProfile: (data: { full_name?: string | null; avatar_url?: string | null }) =>
+    apiRequest<{ user_id: string; email: string; full_name: string | null; avatar_url: string | null }>("/user/profile", {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    }),
   requestPasswordReset: async (email: string) => {
     if (!supabase) throw new Error("Supabase is not configured.");
     const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/` });
@@ -505,9 +511,12 @@ export async function signInWithGoogle() {
   const isNative = Capacitor.isNativePlatform();
   if (isNative) await ensureNativeOAuthCallbackListener();
 
-  // Preserve the current route (the public dashboard is hosted at /app/).
-  // Native builds return through an Android intent filter instead of localhost.
-  const webRedirect = new URL(window.location.href);
+  // Use the verified production callback for all public Vercel aliases so
+  // Supabase's redirect allow-list cannot vary with the alias the user opened.
+  // Local development retains its local origin; Android uses the app URI below.
+  const webRedirect = import.meta.env.DEV
+    ? new URL(window.location.href)
+    : new URL("https://smartspend-website-richardgracious.vercel.app/app/");
   webRedirect.search = "";
   webRedirect.hash = "";
 
@@ -533,3 +542,23 @@ if (supabase) {
   });
 }
 
+
+/** Remove the old push-only worker and browser subscription left by earlier releases. */
+export async function removeLegacyPushServiceWorker(): Promise<void> {
+  if (!("serviceWorker" in navigator)) return;
+  try {
+    const registrations = await navigator.serviceWorker.getRegistrations();
+    await Promise.all(registrations.map(async (registration) => {
+      const worker = registration.active ?? registration.waiting ?? registration.installing;
+      if (!worker) return;
+      let script: URL;
+      try { script = new URL(worker.scriptURL); } catch { return; }
+      if (script.origin !== window.location.origin || script.pathname !== "/sw.js") return;
+      const subscription = await registration.pushManager?.getSubscription().catch(() => null);
+      if (subscription) await subscription.unsubscribe().catch(() => false);
+      await registration.unregister();
+    }));
+  } catch {
+    // Cleanup is best-effort and must never block sign-in or dashboard loading.
+  }
+}

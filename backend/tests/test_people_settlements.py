@@ -4,7 +4,7 @@ from pydantic import ValidationError
 from app.people_settlements.router import ItemIn, PaymentIn, _out
 
 def test_item_output_calculates_partial_and_completed_settlements():
-    row = {"id":"item-1","person_name":"Rahul","person_contact":None,"kind":"lent","amount_minor":500000,"currency":"INR","transaction_date":"2026-12-01","due_date":"2026-12-31","purpose":"Temporary loan"}
+    row = {"id":"item-1","person_name":"Rahul","person_contact":None,"kind":"lent","amount_minor":500000,"currency":"INR","transaction_date":"2026-12-01","due_date":(date.today()+timedelta(days=30)).isoformat(),"purpose":"Temporary loan"}
     payments = [{"id":"p-1","amount_minor":200000,"payment_date":"2026-12-10","note":"Part payment"}]
     result = _out(row, payments)
     assert result["paid"] == 2000

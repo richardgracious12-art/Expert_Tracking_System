@@ -235,7 +235,6 @@ Authorization: Bearer <access_token>
     "goal_milestones": true,
     "anomaly_alerts": true,
     "email_enabled": false,
-    "push_enabled": false
   },
   "created_at": "2024-01-15T10:30:00Z",
   "updated_at": "2024-01-15T10:30:00Z"

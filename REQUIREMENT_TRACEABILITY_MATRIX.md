@@ -165,7 +165,7 @@ This matrix maps every requirement from the Software Requirements Specification 
 | FR-MOB-07 | Camera/receipt upload entry | 7 | `apps/mobile/src/App.tsx`, `apps/mobile/src/api.ts` | TC-MOB-07 | IMPLEMENTED (device/storage test pending) |
 | FR-MOB-08 | Android permissions, network failure, small screens | 7 | `apps/mobile/src/App.tsx`, `PHASE_7_IMPLEMENTATION_REPORT.md` | TC-MOB-08 | PARTIALLY_IMPLEMENTED (physical-device test pending) |
 | FR-MOB-09 | Shared web/mobile data (same backend) | 7 | `apps/mobile/src/api.ts` uses existing FastAPI routes | TC-MOB-09 | IMPLEMENTED (cross-client acceptance test pending) |
-| FR-MOB-10 | Push notifications | 12 | `mobile/notifications/` | TC-MOB-10 | NOT_STARTED |
+| FR-MOB-10 | Push notifications | — | Removed by product decision (2027-01-02) | — | REMOVED |
 | FR-MOB-11 | Speech-to-text expense draft | 11 | `mobile/components/VoiceInput.tsx` | TC-MOB-11 | NOT_STARTED |
 | FR-MOB-12 | Offline drafts | 12 | `mobile/storage/offline.ts` | TC-MOB-12 | NOT_STARTED |
 | **Advanced Features** |
@@ -174,7 +174,7 @@ This matrix maps every requirement from the Software Requirements Specification 
 | FR-ADV-03 | Spending clustering | 12 | `ml/advanced/clustering.py` | TC-ADV-03 | IMPLEMENTED — NOT FULLY VERIFIED |
 | FR-ADV-04 | Shared expenses | 12 | `backend/advanced/shared_expenses.py` | TC-ADV-04 | IMPLEMENTED — NOT FULLY VERIFIED |
 | FR-ADV-05 | Multi-currency support | 12 | `backend/advanced/currency.py` | TC-ADV-05 | IMPLEMENTED — NOT FULLY VERIFIED |
-| FR-ADV-06 | Push/email notifications | 12 | `backend/notifications/` | TC-ADV-06 | PARTIALLY IMPLEMENTED |
+| FR-ADV-06 | In-app and email alerts (push removed) | 12 | backend financial notification modules | TC-ADV-06 | IN-APP IMPLEMENTED; EMAIL CONFIGURATION PENDING |
 | FR-ADV-07 | ML explainability (SHAP) | 12 | `ml/advanced/explainability.py` | TC-ADV-07 | PARTIALLY IMPLEMENTED |
 | **Non-Functional: Security** |
 | NFR-SEC-01 | HTTPS enforced | 2/13 | Infrastructure config, CI/CD | TC-SEC-01 | NOT_STARTED |

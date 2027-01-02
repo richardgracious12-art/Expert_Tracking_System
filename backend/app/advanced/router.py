@@ -2,14 +2,11 @@
 from __future__ import annotations
 from datetime import date, timedelta
 from decimal import Decimal
-from typing import Literal
 from uuid import uuid4
 import httpx
-import json
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from app.integrations.supabase import get_supabase_context
-from app.core.config import settings
 
 router = APIRouter(prefix="/advanced", tags=["phase-12-advanced"])
 
@@ -119,7 +116,6 @@ class NotificationPrefs(BaseModel):
     goal_milestones: bool=True
     anomaly_alerts: bool=True
     email_enabled: bool=False
-    push_enabled: bool=False
 
 @router.get("/notification-preferences")
 def get_notification_preferences(ctx=Depends(get_supabase_context)):
@@ -131,7 +127,7 @@ def set_notification_preferences(data: NotificationPrefs,ctx=Depends(get_supabas
     user,db=ctx
     rows=db.update("profiles",{"id":f"eq.{user.id}"},{"notification_settings":data.model_dump()})
     if not rows: raise HTTPException(404,"Profile not found")
-    return {"notification_settings":data.model_dump(),"delivery_note":"Preferences saved. Push delivery requires a registered device token; email delivery requires SMTP configuration."}
+    return {"notification_settings":data.model_dump(),"delivery_note":"Preferences saved. Email delivery requires server-side email configuration."}
 
 class GroupIn(BaseModel):
     name: str=Field(min_length=1,max_length=100)
@@ -177,81 +173,6 @@ def list_groups(ctx=Depends(get_supabase_context)):
     user,db=ctx
     return {"groups":db.select("shared_expense_groups",{"select":"*","owner_id":f"eq.{user.id}","order":"created_at.desc"})}
 
-class PushTokenIn(BaseModel):
-    expo_push_token: str = Field(min_length=10,max_length=512)
-    platform: Literal["ios","android"]
-
-@router.post("/notifications/device-token",status_code=201)
-def register_push_token(data:PushTokenIn,ctx=Depends(get_supabase_context)):
-    user,db=ctx
-    rows=db.insert("push_device_tokens",{"user_id":user.id,"expo_push_token":data.expo_push_token,"platform":data.platform})
-    return {"registered":True,"id":rows[0]["id"] if rows else None}
-
-# Browser Web Push uses the W3C Push API and VAPID; it is separate from Expo tokens.
-@router.get("/notifications/push-config")
-def browser_push_config(ctx=Depends(get_supabase_context)):
-    if not settings.VAPID_PUBLIC_KEY or not settings.VAPID_PRIVATE_KEY:
-        return {"configured":False,"public_key":None,"reason":"The API administrator must configure VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY."}
-    return {"configured":True,"public_key":settings.VAPID_PUBLIC_KEY}
-
-class WebPushSubscriptionIn(BaseModel):
-    subscription: dict
-    user_agent: str | None = Field(default=None,max_length=500)
-
-@router.post("/notifications/push-subscriptions",status_code=201)
-def save_browser_push_subscription(data:WebPushSubscriptionIn,ctx=Depends(get_supabase_context)):
-    user,db=ctx
-    sub=data.subscription
-    endpoint=sub.get("endpoint")
-    keys=sub.get("keys") or {}
-    if not isinstance(endpoint,str) or not endpoint.startswith("https://") or not isinstance(keys.get("p256dh"),str) or not isinstance(keys.get("auth"),str):
-        raise HTTPException(422,"Invalid browser push subscription.")
-    rows=db.select("web_push_subscriptions",{"select":"id","user_id":f"eq.{user.id}","endpoint":f"eq.{endpoint}","limit":"1"})
-    values={"user_id":user.id,"endpoint":endpoint,"subscription":sub,"user_agent":data.user_agent}
-    if rows:
-        db.update("web_push_subscriptions",{"id":f"eq.{rows[0]['id']}","user_id":f"eq.{user.id}"},values)
-    else:
-        db.insert("web_push_subscriptions",values)
-    return {"registered":True}
-
-class WebPushUnsubscribeIn(BaseModel):
-    endpoint: str = Field(min_length=10,max_length=2048)
-
-@router.delete("/notifications/push-subscriptions")
-def remove_browser_push_subscription(data:WebPushUnsubscribeIn,ctx=Depends(get_supabase_context)):
-    user,db=ctx
-    db.delete("web_push_subscriptions",{"user_id":f"eq.{user.id}","endpoint":f"eq.{data.endpoint}"})
-    return {"removed":True}
-
-@router.post("/notifications/push-test")
-def send_browser_push_test(ctx=Depends(get_supabase_context)):
-    user,db=ctx
-    if not settings.VAPID_PUBLIC_KEY or not settings.VAPID_PRIVATE_KEY:
-        raise HTTPException(503,"Browser push is not configured on the API. Set VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY.")
-    try:
-        from pywebpush import webpush, WebPushException
-    except ImportError as exc:
-        raise HTTPException(503,"The API is missing the pywebpush package. Install backend requirements and restart it.") from exc
-    rows=db.select("web_push_subscriptions",{"select":"id,endpoint,subscription","user_id":f"eq.{user.id}","limit":"20"})
-    if not rows:
-        raise HTTPException(404,"No browser subscription is registered for this account and browser.")
-    delivered=0
-    expired=[]
-    for row in rows:
-        try:
-            webpush(subscription_info=row["subscription"],data=json.dumps({"title":"SmartSpend AI","body":"Push notifications are working on this device.","url":"/","tag":"smartspend-push-test"}),vapid_private_key=settings.VAPID_PRIVATE_KEY,vapid_claims={"sub":settings.VAPID_SUBJECT})
-            delivered+=1
-        except WebPushException as exc:
-            status=getattr(getattr(exc,"response",None),"status_code",None)
-            if status in (404,410):
-                expired.append(row["id"])
-            else:
-                raise HTTPException(502,"Push service rejected the test notification. Check the VAPID keys and browser subscription.") from exc
-    for subscription_id in expired:
-        db.delete("web_push_subscriptions",{"id":f"eq.{subscription_id}","user_id":f"eq.{user.id}"})
-    if not delivered:
-        raise HTTPException(410,"The browser subscription expired. Enable push notifications again.")
-    return {"delivered":delivered,"message":"Test push sent to this browser."}
 
 class ExplainIn(BaseModel):
     features: dict[str,float]

@@ -33,6 +33,7 @@ def logout(ctx=Depends(get_supabase_context)):
 @router.get('/me')
 def me(ctx=Depends(get_supabase_context)):
     user, client = ctx
-    rows = client.select('profiles', {'select':'full_name', 'id':f'eq.{user.id}', 'limit':'1'})
-    return {'id':user.id,'email':user.email,'full_name':rows[0].get('full_name') if rows else None}
+    rows = client.select('profiles', {'select':'full_name,avatar_url', 'id':f'eq.{user.id}', 'limit':'1'})
+    row = rows[0] if rows else {}
+    return {'id':user.id,'email':user.email,'full_name':row.get('full_name'),'avatar_url':row.get('avatar_url')}
 

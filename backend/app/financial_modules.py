@@ -1,7 +1,6 @@
 """Phase 0-4 financial modules backed by Supabase RLS-scoped Data API calls."""
 from datetime import date
 from decimal import Decimal
-import json
 from typing import Literal, Any
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field, ConfigDict, model_validator
@@ -12,7 +11,6 @@ from app.services.budget_calculations import (
 from app.services.goal_contributions import (
     goal_contribution_filters, next_goal_balance,
 )
-from app.core.config import settings
 
 router = APIRouter(tags=["financial modules"])
 
@@ -300,72 +298,9 @@ def update_receipt(item_id:str,data:ReceiptPatch,ctx=Depends(get_supabase_contex
 def delete_receipt(item_id:str,ctx=Depends(get_supabase_context)):
     user,c=ctx; _owned(c,"receipts",item_id,user.id); c.delete("receipts",{"id":f"eq.{item_id}","user_id":f"eq.{user.id}"})
 
-def _deliver_browser_push(client, user_id, notifications):
-    """Deliver eligible financial alerts to this user's registered browsers."""
-    if not notifications or not settings.VAPID_PUBLIC_KEY or not settings.VAPID_PRIVATE_KEY:
-        return
-    try:
-        from pywebpush import webpush, WebPushException
-        profile = client.select(
-            "profiles",
-            {"select": "notification_settings", "id": f"eq.{user_id}", "limit": "1"},
-        )
-        preferences = (profile[0].get("notification_settings") or {}) if profile else {}
-        if not preferences.get("push_enabled", False):
-            return
-
-        subscriptions = client.select(
-            "web_push_subscriptions",
-            {"select": "id,subscription", "user_id": f"eq.{user_id}", "limit": "20"},
-        )
-        if not subscriptions:
-            return
-
-        delivered_types = {
-            "budget_warning": "budget_warnings",
-            "budget_exceeded": "budget_warnings",
-            "recurring_due": "recurring_reminders",
-            "recurring_upcoming": "recurring_reminders",
-            "goal_completed": "goal_milestones",
-            "goal_milestone": "goal_milestones",
-            "anomaly_detected": "anomaly_alerts",
-        }
-        for notification in notifications:
-            preference_key = delivered_types.get(notification.get("type"))
-            if preference_key and not preferences.get(preference_key, True):
-                continue
-            payload = json.dumps({
-                "title": notification.get("title") or "SmartSpend AI",
-                "body": notification.get("message") or "You have a new financial alert.",
-                "url": "/",
-                "tag": str(
-                    (notification.get("data") or {}).get("event_key")
-                    or notification.get("type")
-                    or "smartspend-alert"
-                ),
-            })
-            for subscription in subscriptions:
-                try:
-                    webpush(
-                        subscription_info=subscription["subscription"],
-                        data=payload,
-                        vapid_private_key=settings.VAPID_PRIVATE_KEY,
-                        vapid_claims={"sub": settings.VAPID_SUBJECT},
-                    )
-                except WebPushException as exc:
-                    status = getattr(getattr(exc, "response", None), "status_code", None)
-                    if status in (404, 410):
-                        client.delete(
-                            "web_push_subscriptions",
-                            {"id": f"eq.{subscription['id']}", "user_id": f"eq.{user_id}"},
-                        )
-                    # Provider outages must never break in-app notification creation.
-    except Exception:
-        # Push is optional; the in-app notification remains authoritative.
-        return
 
 def _generate_financial_notifications(client, user_id):
-    """Create idempotent in-app alerts and push newly-created alerts to subscribed browsers."""
+    """Create idempotent in-app financial alerts for this user."""
     today = date.today()
     existing = client.select("notifications", {"select":"data", "user_id":f"eq.{user_id}", "order":"created_at.desc", "limit":"500"})
     seen = {str((row.get("data") or {}).get("event_key")) for row in existing}
@@ -399,7 +334,6 @@ def _generate_financial_notifications(client, user_id):
                 pending.append({"user_id":user_id,"type":"goal_completed","title":"Savings goal completed!","message":f"You reached your {goal['title']} savings goal.","data":{"event_key":key,"goal_id":goal["id"]}})
     if pending:
         client.insert("notifications", pending)
-        _deliver_browser_push(client, user_id, pending)
 
 
 @router.get("/notifications")
@@ -414,7 +348,6 @@ def create_notification(data:NotificationIn,ctx=Depends(get_supabase_context)):
     user,c=ctx
     notification={"user_id":user.id,**data.model_dump()}
     rows=c.insert("notifications",notification)
-    _deliver_browser_push(c,user.id,[notification])
     return rows[0]
 
 @router.patch("/notifications/{item_id}/read")

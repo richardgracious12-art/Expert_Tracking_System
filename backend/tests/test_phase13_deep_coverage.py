@@ -90,14 +90,23 @@ def test_categories_all_paths(ctx):
     assert m.archive_category("x",ctx=ctx) is None
 
 
-def test_profile_all_paths(ctx):
+def test_profile_all_paths(ctx, monkeypatch):
     from app.user import profile as m
     _, db = ctx
     with pytest.raises(HTTPException): m.get_profile(ctx=ctx)
     db.tables["profiles"]=[{"id":USER_ID,"full_name":"A","preferred_currency":"INR","locale":"en-IN","month_start_day":1,"created_at":"a","updated_at":"b"}]
     assert m.get_profile(ctx=ctx)["email"]=="person@example.com"
     with pytest.raises(HTTPException): m.update_profile(m.ProfilePatch(),ctx=ctx)
-    with pytest.raises(HTTPException): m.update_profile(m.ProfilePatch(full_name=None),ctx=ctx)
+    from app.core.config import settings
+    monkeypatch.setattr(settings, "SUPABASE_URL", "https://demo.supabase.co/")
+    with pytest.raises(HTTPException):
+        m.update_profile(m.ProfilePatch(avatar_url="https://untrusted.example/avatar.png"),ctx=ctx)
+    saved = m.update_profile(
+        m.ProfilePatch(avatar_url=f"https://demo.supabase.co/storage/v1/object/public/avatars/{USER_ID}/avatar.png?v=1"),
+        ctx=ctx,
+    )
+    assert saved["avatar_url"].endswith("avatar.png?v=1")
+    assert m.update_profile(m.ProfilePatch(full_name=None),ctx=ctx)["full_name"] is None
     db.tables["_empty_update"]="profiles"
     with pytest.raises(HTTPException): m.update_profile(m.ProfilePatch(full_name="B"),ctx=ctx)
     del db.tables["_empty_update"]
@@ -329,10 +338,10 @@ def test_advanced_routes_comprehensive(ctx, monkeypatch):
     with pytest.raises(HTTPException): m.add_group_member("missing",{"user_id":"x"},ctx=ctx)
     db.tables["shared_expense_groups"]=[{"id":"g","currency":"INR","owner_id":USER_ID}]
     assert m.add_group_member("g",{"user_id":"x"},ctx=ctx)["user_id"]=="x"
-    # Push registration, including an empty representation response.
-    assert m.register_push_token(m.PushTokenIn(expo_push_token="ExponentPushToken[abc123456]",platform="android"),ctx=ctx)["registered"]
-    db.tables["_empty_insert"]="push_device_tokens"
-    assert m.register_push_token(m.PushTokenIn(expo_push_token="ExponentPushToken[abc123456]",platform="ios"),ctx=ctx)["id"] is None
+    # Push delivery has been removed; in-app notification records remain supported.
+    assert not hasattr(m, "register_push_token")
+    assert not hasattr(m, "browser_push_config")
+    assert not hasattr(m, "send_browser_push_test")
     # Explain reconciliation and mismatch.
     good=m.explain(m.ExplainIn(features={"food":2.0},baseline=3,prediction=5),ctx=ctx)
     assert good["contributions"][0]["feature"]=="Food"

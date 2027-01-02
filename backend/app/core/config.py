@@ -42,9 +42,6 @@ class Settings(BaseSettings):
     # Explicitly permit the process-local limiter on single-instance deployments.
     ALLOW_IN_MEMORY_RATE_LIMIT: bool = False
     SENTRY_DSN: str = ""
-    VAPID_PUBLIC_KEY: str = ""
-    VAPID_PRIVATE_KEY: str = ""
-    VAPID_SUBJECT: str = "mailto:support@smartspend.ai"
     LOG_LEVEL: str = "INFO"
 
 

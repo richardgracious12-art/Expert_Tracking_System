@@ -61,6 +61,7 @@ import {
   api,
   getToken,
   setToken,
+  removeLegacyPushServiceWorker,
   supabase,
   signInWithGoogle,
   signInWithPassword,
@@ -130,6 +131,26 @@ function App() {
     isInitialLoading: financialDataLoading,
     clearFinancialData,
   } = useFinancialData();
+
+  const syncProfileFromDatabase = (candidate: User) => {
+    void api.profile().then(async (profile) => {
+      if (profile.user_id !== candidate.id) return;
+      const localAvatar = localStorage.getItem("smartspend_profile_avatar_" + candidate.id);
+      const legacyAvatar = candidate.avatar_url || localAvatar;
+      let avatarUrl = profile.avatar_url || legacyAvatar || null;
+      const supabaseBase = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.replace(/\/$/, "");
+      const legacyStoragePrefix = supabaseBase
+        ? supabaseBase + "/storage/v1/object/public/avatars/" + candidate.id + "/"
+        : "";
+      if (!profile.avatar_url && legacyStoragePrefix && legacyAvatar?.startsWith(legacyStoragePrefix)) {
+        const saved = await api.updateProfile({ avatar_url: legacyAvatar }).catch(() => null);
+        avatarUrl = saved?.avatar_url || legacyAvatar;
+      }
+      setUser((current) => current?.id === candidate.id
+        ? { ...current, full_name: profile.full_name ?? current.full_name, avatar_url: avatarUrl }
+        : current);
+    }).catch(() => undefined);
+  };
   useEffect(() => {
     setVisitedTabs((previous) => {
       if (previous.has(tab)) return previous;
@@ -140,6 +161,7 @@ function App() {
   }, [tab]);
 
   useEffect(() => {
+    void removeLegacyPushServiceWorker();
     let active = true;
     const initialise = async () => {
       try {
@@ -158,6 +180,7 @@ function App() {
           const authenticatedUser = await establishBackendSession();
           if (active && authenticatedUser) {
             setUser(authenticatedUser);
+            syncProfileFromDatabase(authenticatedUser);
             setLoading(false);
             void refresh().catch(() => setNotice("Some financial data could not be loaded. Please try refreshing."));
           } else if (active) {
@@ -172,10 +195,20 @@ function App() {
             void refresh().catch(() => setNotice("Some financial data could not be loaded. Please try refreshing."));
           }
         }
-      } catch {
+      } catch (cause) {
         setToken(null);
         clearFinancialData();
-        if (active) setUser(null);
+        if (active) {
+          setUser(null);
+          const params = new URLSearchParams(window.location.search);
+          const callbackError = params.get("error_description") || params.get("error");
+          if (callbackError) setError(callbackError);
+          else if (params.has("code")) {
+            setError(cause instanceof Error
+              ? "Google sign-in could not be completed: " + cause.message
+              : "Google sign-in could not be completed. Please try again.");
+          }
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -199,6 +232,7 @@ function App() {
             ?? null,
         };
         setUser(authUser);
+        syncProfileFromDatabase(authUser);
         setLoading(false);
         void refresh().catch(() => setNotice("Some financial data could not be loaded. Please try refreshing."));
       } else if (event === "TOKEN_REFRESHED" && session) {
@@ -259,6 +293,7 @@ function App() {
           String(f.get("password")),
         );
         setUser(authenticatedUser);
+        syncProfileFromDatabase(authenticatedUser);
       } else {
         const result = await signUpWithPassword(
           String(f.get("email")),
@@ -271,6 +306,7 @@ function App() {
           return;
         }
         setUser(result.user);
+        syncProfileFromDatabase(result.user);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Authentication failed");
